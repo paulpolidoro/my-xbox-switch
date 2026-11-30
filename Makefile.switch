@@ -142,7 +142,7 @@ LIBS = -Wl,--start-group -lborealis -lfmt -lyogacore -ltinyxml2 -ldeko3d -lsrtp2
     -lmbedtls -lmbedx509 -lmbedcrypto -lnx -Wl,--end-group
 
 BUILD   ?= build/switch
-TARGET  = $(BUILD)/LunarNX.nro
+TARGET  = $(BUILD)/my-xbox.nro
 ROMFS_STAGE = $(BUILD)/romfs
 ROMFS_STAGE_STAMP = $(BUILD)/romfs.stamp
 BOREALIS_RESOURCES = $(shell find $(BOREALIS)/resources -type f 2>/dev/null)

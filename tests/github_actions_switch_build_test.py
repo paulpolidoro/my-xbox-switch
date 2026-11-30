@@ -31,7 +31,7 @@ require(workflow, "path: ${{ runner.temp }}/LunarNX", "workflow")
 require(workflow, 'package_dir="$release_root/LunarNX"', "workflow")
 require(workflow, 'package_root="$release_root/LunarNX-0.3.0"', "workflow")
 require(workflow, 'mv "$package_dir" "$package_root"', "workflow")
-require(workflow, '"LunarNX.nro"', "workflow")
+require(workflow, '"my-xbox.nro"', "workflow")
 require(workflow, '"LunarNX.zip"', "workflow")
 require(workflow, "SHA256SUMS", "workflow")
 assert 'LunarNX-$APP_VERSION.nro' not in workflow

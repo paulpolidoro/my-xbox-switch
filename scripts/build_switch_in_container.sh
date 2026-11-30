@@ -20,7 +20,7 @@ curl_verbose="${CURL_VERBOSE:-0}"
 curl_timeout_ms="${CURL_TIMEOUT_MS:-30000}"
 default_app_version="$(tr -d '[:space:]' < "$project_root/version.txt")"
 app_version="${APP_VERSION:-$default_app_version}"
-app_title="${APP_TITLE:-LunarNX}"
+app_title="${APP_TITLE:-Meu Xbox}"
 git_commit="${GIT_COMMIT:-$(git -C "$project_root" rev-parse --short HEAD 2>/dev/null || echo unknown)}"
 dev_bridge_upload_token="${DEV_BRIDGE_UPLOAD_TOKEN:-}"
 build_jobs="${BUILD_JOBS:-$(nproc)}"
@@ -153,7 +153,7 @@ make -C "$project_root" -f Makefile.switch -j"$build_jobs" \
     GIT_COMMIT="$git_commit" \
     DEV_BRIDGE_UPLOAD_TOKEN="$dev_bridge_upload_token"
 
-ls -lh "$project_root/build/switch/LunarNX.nro"
+ls -lh "$project_root/build/switch/my-xbox.nro"
 aarch64-none-elf-nm "$project_root/build/switch/LunarNX.elf" | \
     grep -E "__appInit|userAppInit"
 aarch64-none-elf-readelf -S "$project_root/build/switch/LunarNX.elf" | \

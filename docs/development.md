@@ -50,7 +50,7 @@ docker run --rm --platform linux/amd64 -v "$PWD:/work" -w /work \
   '
 ```
 
-The resulting application is written to `build/switch/LunarNX.nro`.
+The resulting application is written to `build/switch/my-xbox.nro`.
 
 The combined Xbox/PlayStation build must use `CURL_PROVIDER=moonlight`. That provider supplies the curl 8.x WebSocket support required by PSN signaling; the devkitPro/wiliwili curl 7.69 path cannot open the required `wss://` connection. The default release build uses `IPV6=0`. Pass `IPV6=1` when testing native IPv6 paths. This does not add TURN relay support.
 
@@ -94,7 +94,7 @@ If GLSL shaders change, rebuild the generated `.dksh` files inside a devkitPro e
 Use Ryubing Canary 1.3.333 and follow [ryujinx_testing.md](ryujinx_testing.md). Prefer the application log at:
 
 ```text
-$HOME/work/self/ryujinx-data/sdcard/switch/LunarNX/lunarnx.log
+$HOME/work/self/ryujinx-data/sdcard/switch/my-xbox/lunarnx.log
 ```
 
 Avoid collecting long raw emulator stdout/stderr logs because they can grow very large. The simulator can validate startup, UI flow, local mock WebRTC, RTP/SRTP behavior, and the basic media pipeline, but real Switch hardware remains the final compatibility target.

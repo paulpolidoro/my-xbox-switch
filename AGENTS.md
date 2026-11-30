@@ -105,7 +105,7 @@ For simulator testing, prefer Ryubing Canary 1.3.333 and follow
 they can grow extremely large. Use the app log instead:
 
 ```sh
-$HOME/work/self/ryujinx-data/sdcard/switch/LunarNX/lunarnx.log
+$HOME/work/self/ryujinx-data/sdcard/switch/my-xbox/lunarnx.log
 ```
 
 For an interactive cloud-stream test where the user will click inside the
@@ -123,7 +123,7 @@ open -na /tmp/ryubing-canary-1.3.333/Ryujinx.app --args \
   --ignore-missing-services \
   --use-hypervisor false \
   --enable-internet-connection \
-  "$HOME/work/self/LunarNX/build/switch/LunarNX.nro"
+  "$HOME/work/self/LunarNX/build/switch/my-xbox.nro"
 ```
 
 Do not run the Canary executable with `--version` to probe it: this build may
@@ -138,7 +138,7 @@ python3 tools/mock_xbox/mock_xbox_server.py \
   --http-port 8080
 ```
 
-Then run `build/switch/LunarNX.nro` in Ryubing with guest internet enabled.
+Then run `build/switch/my-xbox.nro` in Ryubing with guest internet enabled.
 
 ## Simulator And Hardware Expectations
 

@@ -14,7 +14,7 @@ private contact channel.
 ## Sensitive local files
 
 LunarNX stores Microsoft/Xbox authentication material on the SD card under
-`sdmc:/switch/LunarNX/`. Treat that directory as sensitive. Do not publish it,
+`sdmc:/switch/my-xbox/`. Treat that directory as sensitive. Do not publish it,
 include it in bug reports, or commit it to this repository.
 
 Diagnostic logging and raw Xbox response tracing are disabled in release

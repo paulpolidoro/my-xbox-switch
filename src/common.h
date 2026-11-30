@@ -23,18 +23,18 @@ namespace lunar {
 
 // Platform abstraction helpers
 #ifdef __SWITCH__
-inline const char* get_config_path() { return "sdmc:/switch/LunarNX/config.json"; }
-inline const char* get_token_path()  { return "sdmc:/switch/LunarNX/token.json"; }
-inline const char* get_log_path()    { return "sdmc:/switch/LunarNX/debug.log"; }
-inline const char* get_cloud_library_cache_path() { return "sdmc:/switch/LunarNX/xcloud_library_cache.json"; }
-inline const char* get_cover_cache_dir() { return "sdmc:/switch/LunarNX/cache/covers"; }
-inline const char* get_ps_credentials_path() { return "sdmc:/switch/LunarNX/ps_credentials.json"; }
-inline const char* get_psn_token_path() { return "sdmc:/switch/LunarNX/psn_token.json"; }
-inline const char* get_ps_console_cache_path() { return "sdmc:/switch/LunarNX/ps_console_cache.json"; }
-inline const char* get_ps_route_preferences_path() { return "sdmc:/switch/LunarNX/ps_route_preferences.json"; }
-inline const char* get_psn_callback_import_path() { return "sdmc:/switch/LunarNX/psn_callback.txt"; }
-inline const char* get_xbox_console_cache_path() { return "sdmc:/switch/LunarNX/xbox_console_cache.json"; }
-inline const char* get_xbox_ice_preferences_path() { return "sdmc:/switch/LunarNX/xbox_ice_preferences.json"; }
+inline const char* get_config_path() { return "sdmc:/switch/my-xbox/config.json"; }
+inline const char* get_token_path()  { return "sdmc:/switch/my-xbox/token.json"; }
+inline const char* get_log_path()    { return "sdmc:/switch/my-xbox/debug.log"; }
+inline const char* get_cloud_library_cache_path() { return "sdmc:/switch/my-xbox/xcloud_library_cache.json"; }
+inline const char* get_cover_cache_dir() { return "sdmc:/switch/my-xbox/cache/covers"; }
+inline const char* get_ps_credentials_path() { return "sdmc:/switch/my-xbox/ps_credentials.json"; }
+inline const char* get_psn_token_path() { return "sdmc:/switch/my-xbox/psn_token.json"; }
+inline const char* get_ps_console_cache_path() { return "sdmc:/switch/my-xbox/ps_console_cache.json"; }
+inline const char* get_ps_route_preferences_path() { return "sdmc:/switch/my-xbox/ps_route_preferences.json"; }
+inline const char* get_psn_callback_import_path() { return "sdmc:/switch/my-xbox/psn_callback.txt"; }
+inline const char* get_xbox_console_cache_path() { return "sdmc:/switch/my-xbox/xbox_console_cache.json"; }
+inline const char* get_xbox_ice_preferences_path() { return "sdmc:/switch/my-xbox/xbox_ice_preferences.json"; }
 #else
 inline const char* get_config_path() { return "./config.json"; }
 inline const char* get_token_path()  { return "./token.json"; }

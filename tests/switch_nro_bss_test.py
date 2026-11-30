@@ -9,7 +9,7 @@ NRO_BSS_SIZE_OFFSET = 0x38
 
 
 def main():
-    nro_path = Path(sys.argv[1] if len(sys.argv) > 1 else "build/switch/LunarNX.nro")
+    nro_path = Path(sys.argv[1] if len(sys.argv) > 1 else "build/switch/my-xbox.nro")
     data = nro_path.read_bytes()
 
     if len(data) < NRO_BSS_SIZE_OFFSET + 4:

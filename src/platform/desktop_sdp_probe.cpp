@@ -65,7 +65,7 @@ std::string defaultTokenPath() {
     if (!home || !home[0]) {
         return "token.json";
     }
-    return std::string(home) + "/work/self/ryujinx-data/sdcard/switch/LunarNX/token.json";
+    return std::string(home) + "/work/self/ryujinx-data/sdcard/switch/my-xbox/token.json";
 }
 
 std::string oneLine(std::string value, size_t max_len = 2048) {

@@ -152,11 +152,11 @@ jobs:
         run: |
           artifact_dir="$RUNNER_TEMP/LunarNX"
           mkdir -p "$artifact_dir/licenses"
-          cp build/switch/LunarNX.nro "$artifact_dir/"
+          cp build/switch/my-xbox.nro "$artifact_dir/"
           cp LICENSE THIRD_PARTY_NOTICES.md "$artifact_dir/"
           cp LICENSES/AGPL-3.0.txt "$artifact_dir/licenses/"
           cd "$artifact_dir"
-          sha256sum LunarNX.nro > SHA256SUMS
+          sha256sum my-xbox.nro > SHA256SUMS
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
@@ -189,18 +189,18 @@ jobs:
           release_root="$RUNNER_TEMP/release"
           package_dir="$release_root/LunarNX"
           package_root="$release_root/LunarNX-0.3.0"
-          test -f "$package_dir/LunarNX.nro"
+          test -f "$package_dir/my-xbox.nro"
           test -f "$package_dir/LICENSE"
           test -f "$package_dir/THIRD_PARTY_NOTICES.md"
           test -f "$package_dir/licenses/AGPL-3.0.txt"
 
           mv "$package_dir" "$package_root"
-          cp "$package_root/LunarNX.nro" "$release_root/LunarNX.nro"
+          cp "$package_root/my-xbox.nro" "$release_root/my-xbox.nro"
           (
             cd "$release_root"
             zip -qr "LunarNX.zip" "LunarNX-0.3.0"
             sha256sum \
-              "LunarNX.nro" \
+              "my-xbox.nro" \
               "LunarNX.zip" > SHA256SUMS
           )
 
@@ -221,7 +221,7 @@ jobs:
           fi
 
           gh release upload "$RELEASE_TAG" \
-            "$RUNNER_TEMP/release/LunarNX.nro" \
+            "$RUNNER_TEMP/release/my-xbox.nro" \
             "$RUNNER_TEMP/release/LunarNX.zip" \
             "$RUNNER_TEMP/release/SHA256SUMS" \
             --clobber

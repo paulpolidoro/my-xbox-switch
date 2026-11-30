@@ -5,7 +5,7 @@
 namespace lunar::app {
 
 inline std::string& runningNroPathStorage() {
-    static std::string path = "sdmc:/switch/LunarNX/LunarNX.nro";
+    static std::string path = "sdmc:/switch/my-xbox/my-xbox.nro";
     return path;
 }
 

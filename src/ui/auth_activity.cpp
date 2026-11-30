@@ -524,7 +524,7 @@ void AuthActivity::beginAuthRequest() {
             if (!alive->load() || request_generation->load() != generation) return;
             if (start_btn) start_btn->setState(brls::ButtonState::ENABLED);
             if (cancel_btn) cancel_btn->setState(brls::ButtonState::DISABLED);
-            if (url_label) url_label->setText("sdmc:/switch/LunarNX/lunarnx.log");
+            if (url_label) url_label->setText("sdmc:/switch/my-xbox/lunarnx.log");
             if (code_label) code_label->setText("NETDIAG");
             if (status_label) status_label->setText(diag_summary);
         });

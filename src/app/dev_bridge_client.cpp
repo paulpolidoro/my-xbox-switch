@@ -239,7 +239,7 @@ bool replaceFile(const std::string& target, const std::string& temporary,
 }
 
 std::string deviceIdPath() {
-    return "sdmc:/switch/LunarNX/device_id.txt";
+    return "sdmc:/switch/my-xbox/device_id.txt";
 }
 
 std::string loadOrCreateDeviceId() {

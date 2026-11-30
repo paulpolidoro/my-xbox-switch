@@ -41,14 +41,14 @@ static bool lbl_initialized = false;
 static void switchEnsureLogDirectory(void)
 {
     mkdir("sdmc:/switch", 0777);
-    mkdir("sdmc:/switch/LunarNX", 0777);
+    mkdir("sdmc:/switch/my-xbox", 0777);
 }
 
 static void switchEarlyLog(const char* format, ...)
 {
     switchEnsureLogDirectory();
 
-    FILE* log = fopen("sdmc:/switch/LunarNX/lunarnx.log", "a");
+    FILE* log = fopen("sdmc:/switch/my-xbox/lunarnx.log", "a");
     if (!log)
         return;
 

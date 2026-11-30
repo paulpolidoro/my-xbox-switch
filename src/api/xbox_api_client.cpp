@@ -25,7 +25,7 @@ bool isHttpSuccess(int status_code) {
 #if LUNARNX_XBOX_RESPONSE_TRACE
 const char* xboxResponseTracePath() {
 #ifdef __SWITCH__
-    return "sdmc:/switch/LunarNX/xbox_responses.jsonl";
+    return "sdmc:/switch/my-xbox/xbox_responses.jsonl";
 #else
     return "/tmp/lunarnx_xbox_responses.jsonl";
 #endif
@@ -1051,7 +1051,7 @@ std::vector<std::string> XboxApiClient::loadOfficialProductIds() const {
     const char* candidates[] = {
 #ifdef __SWITCH__
         "romfs:/xcloud_titles.json",
-        "sdmc:/switch/LunarNX/xcloud_titles.json",
+        "sdmc:/switch/my-xbox/xcloud_titles.json",
 #else
         "res/xcloud_titles.json",
         "xcloud_titles.json",

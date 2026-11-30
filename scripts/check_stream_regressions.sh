@@ -311,7 +311,7 @@ if rg -n 'Applet Mode is unsupported|appletGetAppletType|AppletType_Application|
   fail "Switch startup must stay light and must not restore an Applet Mode blocking screen"
 fi
 
-if ! rg -n 'sdmc:/switch/LunarNX/lunarnx\.log' src/diagnostics.h src/platform/switch_wrapper.c >/dev/null ||
+if ! rg -n 'sdmc:/switch/my-xbox/lunarnx\.log' src/diagnostics.h src/platform/switch_wrapper.c >/dev/null ||
    ! rg -n 'diagnosticLog\("main"' src/main.cpp >/dev/null; then
   fail "Switch startup must write an SD-card diagnostic log for hbmenu-launched failures"
 fi

@@ -30,7 +30,7 @@ namespace lunar {
 
 inline const char* get_diagnostic_log_path() {
 #ifdef __SWITCH__
-    return "sdmc:/switch/LunarNX/lunarnx.log";
+    return "sdmc:/switch/my-xbox/lunarnx.log";
 #else
     return "./lunarnx.log";
 #endif
@@ -39,7 +39,7 @@ inline const char* get_diagnostic_log_path() {
 inline void ensureDiagnosticLogDirectory() {
 #ifdef __SWITCH__
     ::mkdir("sdmc:/switch", 0777);
-    ::mkdir("sdmc:/switch/LunarNX", 0777);
+    ::mkdir("sdmc:/switch/my-xbox", 0777);
 #endif
 }
 
