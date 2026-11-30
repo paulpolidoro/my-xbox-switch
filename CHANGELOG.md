@@ -2,6 +2,14 @@
 
 Notable LunarNX changes are recorded here by the automated release workflow.
 
+## [0.5.0](https://github.com/thinkzhou/LunarNX/compare/v0.3.3...v0.5.0) (2026-11-29)
+
+
+### Features
+
+* rename the app to Meu Xbox and switch the interface to Brazilian Portuguese
+* use paulpolidoro as the displayed author and show version 0.5.0
+
 ## [0.3.3](https://github.com/thinkzhou/LunarNX/compare/v0.3.2...v0.3.3) (2026-09-07)
 
 

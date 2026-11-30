@@ -45,11 +45,18 @@ private:
     ButtonMapping button_mapping_ =
         defaultButtonMapping(ButtonMappingProfile::Xbox);
     bool capture_button_acquired_ = false;
+    bool home_button_acquired_ = false;
 #endif
     bool initialized_ = false;
 #ifdef __SWITCH__
     void* pad_state_ = nullptr;  // PadState*
 #endif
 };
+
+// While a stream owns the reader, Home is taken from the system and reported
+// here so it can be sent as the Xbox button.
+void acquireStreamHomeButton();
+void releaseStreamHomeButton();
+bool isStreamHomeButtonPressed();
 
 } // namespace lunar::input

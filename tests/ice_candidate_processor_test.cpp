@@ -176,6 +176,24 @@ int main() {
                 std::string::npos,
             "a stale Home endpoint must fall back to the normal LAN-first order");
 
+    preferred_profile.preferred_remote_ice_address = "203.0.113.50";
+    preferred_profile.preferred_remote_ice_port = 0;
+    auto preferred_any_port = processor.parseRemotePayload(
+        R"([{"candidate":"candidate:1 1 UDP 1 192.168.1.20 9002 typ host"},{"candidate":"candidate:2 1 UDP 1 203.0.113.50 4000 typ host"}])",
+        preferred_profile);
+    require(preferred_any_port[0].candidate.find("203.0.113.50 4000") !=
+                std::string::npos,
+            "a configured Xbox IP should be preferred on any port");
+
+    preferred_profile.preferred_remote_ice_address = "198.51.100.8";
+    preferred_profile.preferred_remote_ice_port = 0;
+    auto missing_address = processor.parseRemotePayload(
+        R"([{"candidate":"candidate:1 1 UDP 1 192.168.1.20 9002 typ host"},{"candidate":"candidate:2 1 UDP 1 203.0.113.50 3074 typ host"}])",
+        preferred_profile);
+    require(missing_address[0].candidate.find("192.168.1.20 9002") !=
+                std::string::npos,
+            "a missing configured Xbox IP should keep the normal LAN-first order");
+
     preferred_profile.preferred_remote_ice_address = "2001:db8::1";
     preferred_profile.preferred_remote_ice_port = 9002;
     auto canonical_ipv6_preference = processor.parseRemotePayload(

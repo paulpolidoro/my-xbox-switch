@@ -212,6 +212,9 @@ static void apply_common_options(CURL* curl, const std::string& url, struct curl
 #endif
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, LUNARNX_CURL_VERIFY_SSL ? 1L : 0L);
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, LUNARNX_CURL_VERIFY_SSL ? 2L : 0L);
+#if !CONFIG_IPV6
+    curl_easy_setopt(curl, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
+#endif
 #if defined(__SWITCH__) && LUNARNX_CURL_VERBOSE
     curl_easy_setopt(curl, CURLOPT_VERBOSE, 1L);
     curl_easy_setopt(curl, CURLOPT_DEBUGFUNCTION, curl_debug_callback);

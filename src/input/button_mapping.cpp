@@ -133,6 +133,13 @@ ButtonMapping loadButtonMapping(ButtonMappingProfile profile) {
             }
         }
     }
+    const cJSON* swap_faces = cJSON_GetObjectItemCaseSensitive(root, "swap_face_buttons");
+    if (cJSON_IsTrue(swap_faces)) {
+        std::swap(mapping[static_cast<size_t>(RemoteButton::A)],
+                  mapping[static_cast<size_t>(RemoteButton::B)]);
+        std::swap(mapping[static_cast<size_t>(RemoteButton::X)],
+                  mapping[static_cast<size_t>(RemoteButton::Y)]);
+    }
     cJSON_Delete(root);
     return mapping;
 }

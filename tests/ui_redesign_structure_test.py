@@ -18,7 +18,8 @@ def read(path: str) -> str:
 
 def main() -> None:
     main_entry = read("src/main.cpp")
-    create_window = main_entry.find('brls::Application::createWindow("LunarNX")')
+    create_window = main_entry.find(
+        'brls::Application::createWindow(brls::getStr("lunarnx/common/app_name"))')
     set_dark_theme = main_entry.find("setThemeVariant(brls::ThemeVariant::DARK)")
     require(create_window >= 0, "main must create the Borealis window")
     require(set_dark_theme > create_window,
@@ -51,8 +52,8 @@ def main() -> None:
             "shared UI style must support Borealis light and dark themes")
     for color in (
         "nvgRGB(27, 30, 35)", "nvgRGB(35, 39, 46)",
-        "nvgRGB(38, 43, 50)", "nvgRGB(0, 217, 195)",
-        "nvgRGB(72, 246, 223)", "nvgRGB(154, 163, 173)",
+        "nvgRGB(38, 43, 50)", "nvgRGB(124, 199, 42)",
+        "nvgRGB(186, 232, 86)", "nvgRGB(154, 163, 173)",
         "nvgRGB(58, 65, 75)",
     ):
         require(color in style_source, f"approved UI token missing: {color}")
@@ -62,7 +63,7 @@ def main() -> None:
             "nvgRect(vg, x, y + 8, 4, height - 16)" in style_source,
             "active sidebar items need the approved four-pixel accent bar")
     require("enum class UiIcon" in style_header and
-            "UiIcon::Console" in main_source and "UiIcon::Cloud" in ps_source,
+            "UiIcon::Settings" in main_source and "UiIcon::Cloud" in ps_source,
             "sidebar navigation must use local vector icons")
     require("ConsoleGlyphView" in style_header,
             "Remote Play cards need a code-native console identity view")
@@ -93,16 +94,15 @@ def main() -> None:
     require("makeUiCard" not in mapping_source and
             "makeFlatSection" in mapping_source and "addFlatRow" in mapping_source,
             "button mapping must use the shared flat list hierarchy")
-    require("ButtonMappingProfile::Xbox" in settings_source and
+    require("ButtonMappingProfile::Xbox" in stream_view and
             "ButtonMappingProfile::PlayStation" in ps_settings_source,
             "settings must keep Xbox and PlayStation mapping profiles separate")
     require("StreamSettingsScope::Global" in platform_source and
-            '"lunarnx/common/xbox_settings"' in main_source and
+            '"lunarnx/common/settings"' in main_source and
             '"lunarnx/common/playstation_settings"' in ps_source,
             "navigation must make global Xbox and PlayStation settings scope explicit")
     require("StreamSettingsScope::Global" in platform_source and
-            "scope_ == StreamSettingsScope::Global" in settings_source and
-            '"lunarnx/common/xbox_settings"' in settings_source,
+            '"lunarnx/common/settings"' in settings_source,
             "global settings must be semantically separate from Xbox stream settings")
     require("Console Type" in registration_source and
             "PlayStation 5" in registration_source and

@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCALES = ("en-US", "zh-Hans", "zh-Hant")
+LOCALES = ("en-US", "pt-BR", "zh-Hans", "zh-Hant")
 
 
 def require(condition: bool, message: str) -> None:
@@ -54,6 +54,14 @@ def main() -> None:
         require(isinstance(traditional_hints.get(key), str),
                 f"Traditional Chinese Borealis hint is missing: {key}")
 
+    portuguese_hints_path = ROOT / "romfs/i18n/pt-BR/hints.json"
+    require(portuguese_hints_path.exists(),
+            "Brazilian Portuguese must include Borealis control hints")
+    portuguese_hints = json.loads(portuguese_hints_path.read_text())
+    for key in ("ok", "cancel", "back", "on", "off"):
+        require(isinstance(portuguese_hints.get(key), str),
+                f"Brazilian Portuguese Borealis hint is missing: {key}")
+
     main_source = (ROOT / "src/main.cpp").read_text()
     locale_source = (ROOT / "src/ui/i18n.cpp").read_text()
     settings_source = (ROOT / "src/ui/stream_settings_activity.cpp").read_text()
@@ -65,7 +73,7 @@ def main() -> None:
     require(main_source.index("configureAppLocale();") <
             main_source.index("brls::Application::init()"),
             "locale override must be applied before Borealis loads translations")
-    for locale in ("auto", "en-US", "zh-Hans", "zh-Hant"):
+    for locale in ("auto", "pt-BR", "en-US", "zh-Hans", "zh-Hant"):
         require(f'"{locale}"' in locale_source,
                 f"locale helper must support {locale}")
     require("APP_LOCALE_DEFAULT" in locale_source,
@@ -83,8 +91,10 @@ def main() -> None:
             "changing language must not force the application to exit")
     require("src/ui/i18n.cpp" in makefile,
             "Switch build must compile the locale helper")
-    require('"language": "auto"' in default_config,
-            "default config must document system-language behavior")
+    require('"language": "pt-BR"' in default_config,
+            "default config must use Brazilian Portuguese")
+    require("Meu Xbox" in catalogs["pt-BR"]["common/app_name"],
+            "Brazilian Portuguese catalog must use the Meu Xbox display name")
 
     for source_name in (
         "auth_activity.cpp",

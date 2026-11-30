@@ -43,12 +43,11 @@ def main():
             "PS source pages must not duplicate their section headings")
 
     create = xbox.split("brls::View* MainActivity::createContentView()", 1)[1]
-    back = create.split("workspace->registerAction", 1)[1].split(
-        "workspace->registerAction", 1)[0]
-    require("BUTTON_B" in back and "popActivity" in back,
-            "Xbox B action must return to platform selection")
-    require("resetToAuthActivity" not in back and "signOut" not in back,
-            "Xbox B action must preserve the signed-in account")
+    create_fn = create.split("void MainActivity::onResume()", 1)[0]
+    require("BUTTON_B" in create_fn and "Application::quit" in create_fn,
+            "Xbox B action must exit the app from the home screen")
+    require("resetToAuthActivity" in xbox and "confirmSignOut" in xbox,
+            "sign-out remains available from the dedicated sidebar action")
     require("exit_navigation_ready_at_" in platform and
             "now < exit_navigation_ready_at_" in platform,
             "platform exit must ignore a held Back input after a child activity closes")
@@ -56,9 +55,9 @@ def main():
     require("openBrowserDiagnostic" not in platform and
             "https://www.baidu.com" not in platform and
             "new DevToolsActivity" not in platform and
-            'lunarnx/about/home_entry_title' in platform and
-            "new AboutActivity" in platform,
-            "platform home must replace development tools with the About entry")
+            "new AboutActivity" in platform and
+            "lunarnx/common/about" in platform,
+            "platform home must keep About available without a development-tools tile")
 
     print("Platform navigation UI tests passed")
 

@@ -13,8 +13,8 @@ const UiPalette kDarkPalette{
     .surface_alt = nvgRGB(48, 54, 63),
     .card = nvgRGB(38, 43, 50),
     .card_muted = nvgRGB(48, 54, 63),
-    .accent = nvgRGB(0, 217, 195),
-    .accent_soft = nvgRGBA(14, 46, 43, 220),
+    .accent = nvgRGB(124, 199, 42),
+    .accent_soft = nvgRGBA(16, 84, 16, 210),
     .text = nvgRGB(244, 246, 248),
     .text_muted = nvgRGB(154, 163, 173),
     .border = nvgRGB(58, 65, 75),
@@ -30,8 +30,8 @@ const UiPalette kLightPalette{
     .surface_alt = nvgRGB(255, 255, 255),
     .card = nvgRGB(255, 255, 255),
     .card_muted = nvgRGB(228, 231, 232),
-    .accent = nvgRGB(0, 137, 120),
-    .accent_soft = nvgRGBA(0, 137, 120, 32),
+    .accent = nvgRGB(16, 124, 16),
+    .accent_soft = nvgRGBA(16, 124, 16, 36),
     .text = nvgRGB(28, 30, 30),
     .text_muted = nvgRGB(99, 103, 104),
     .border = nvgRGB(202, 205, 206),
@@ -143,8 +143,8 @@ void installThemeVariant(brls::Theme& theme, const UiPalette& p, bool dark) {
         ? p.accent
         : nvgRGB(0, 137, 120));
     theme.addColor("brls/highlight/color2", dark
-        ? nvgRGB(72, 246, 223)
-        : nvgRGB(0, 137, 120));
+        ? nvgRGB(186, 232, 86)
+        : nvgRGB(16, 124, 16));
     theme.addColor("brls/applet_frame/separator", p.border);
     theme.addColor("brls/sidebar/background", p.surface);
     theme.addColor("brls/sidebar/active_item", p.accent);

@@ -86,7 +86,7 @@ RegistrationDiagnostic analyzeRegistrationLog(const char* log) {
         result.detail = "Invalid console address";
     } else if (contains(messages, "failed to create socket for search")) {
         result.stage = "search-socket";
-        result.detail = "Local pairing socket unavailable; restart LunarNX and try again";
+        result.detail = "Socket de emparelhamento local indisponível; reabra o Meu Xbox e tente de novo";
     } else if (contains(messages, "failed to connect for search") ||
                contains(messages, "connect failed: tried all addresses")) {
         result.stage = "search-connect";

@@ -6,11 +6,92 @@
 
 #ifdef __SWITCH__
 #include <switch.h>
+#include <borealis/core/application.hpp>
+#include <borealis/core/platform.hpp>
+#include <borealis/platforms/switch/switch_input.hpp>
+#include <atomic>
+#include <mutex>
 #else
 #include <SDL2/SDL.h>
 #endif
 
 namespace lunar::input {
+namespace {
+
+#ifdef __SWITCH__
+std::mutex g_home_button_mutex;
+int g_home_button_users = 0;
+bool g_home_capture_enabled = false;
+std::atomic<bool> g_home_button_armed{false};
+brls::ButtonOverrideMode g_previous_home_button_mode =
+    brls::ButtonOverrideMode::NONE;
+
+brls::SwitchInputManager* switchInputManager() {
+    auto* platform = brls::Application::getPlatform();
+    if (!platform) return nullptr;
+    return static_cast<brls::SwitchInputManager*>(platform->getInputManager());
+}
+#endif
+
+} // namespace
+
+void acquireStreamHomeButton() {
+#ifdef __SWITCH__
+    std::lock_guard<std::mutex> lock(g_home_button_mutex);
+    if (g_home_button_users++ != 0) return;
+
+    auto* input = switchInputManager();
+    if (!input) {
+        lunar::diagnosticLog("gamepad", "home button input manager missing");
+        return;
+    }
+    g_previous_home_button_mode = input->homeButtonOverrideMode();
+    g_home_button_armed.store(false);
+    input->setHomeButtonOverrideMode(brls::ButtonOverrideMode::CUSTOM_EVENT);
+    const Result activated = hidsysActivateHomeButton();
+    g_home_capture_enabled = true;
+    lunar::diagnosticLog(
+        "gamepad", "home button capture enabled activate=0x%x", activated);
+#endif
+}
+
+void releaseStreamHomeButton() {
+#ifdef __SWITCH__
+    std::lock_guard<std::mutex> lock(g_home_button_mutex);
+    if (g_home_button_users == 0) return;
+    if (--g_home_button_users != 0) return;
+    if (!g_home_capture_enabled) return;
+
+    auto* input = switchInputManager();
+    if (input) {
+        input->setHomeButtonOverrideMode(g_previous_home_button_mode);
+    }
+    g_home_capture_enabled = false;
+    g_home_button_armed.store(false);
+    lunar::diagnosticLog("gamepad", "home button capture released");
+#endif
+}
+
+bool isStreamHomeButtonPressed() {
+#ifdef __SWITCH__
+    auto* input = switchInputManager();
+    if (!input ||
+        input->homeButtonOverrideMode() != brls::ButtonOverrideMode::CUSTOM_EVENT) {
+        return false;
+    }
+    HidHomeButtonState hid_state{};
+    const bool hid_down = hidGetHomeButtonStates(&hid_state, 1) > 0 &&
+        hid_state.buttons != 0;
+    const bool down = hid_down || input->isHomeButtonPressed();
+    if (!down) {
+        g_home_button_armed.store(true);
+        return false;
+    }
+    return g_home_button_armed.load();
+#else
+    return false;
+#endif
+}
 
 GamepadReader::GamepadReader(ButtonMappingProfile profile) {
 #ifdef __SWITCH__
@@ -50,6 +131,8 @@ bool GamepadReader::initialize() {
     padInitializeDefault(pad);
     pad_state_ = pad;
     lunar::diagnosticLog("gamepad", "pad initialize done");
+    acquireStreamHomeButton();
+    home_button_acquired_ = true;
 #endif
     initialized_ = true;
     lunar::diagnosticLog("gamepad", "initialize done");
@@ -64,6 +147,10 @@ void GamepadReader::reloadButtonMapping() {
 
 void GamepadReader::releaseCaptureButton() {
 #ifdef __SWITCH__
+    if (home_button_acquired_) {
+        releaseStreamHomeButton();
+        home_button_acquired_ = false;
+    }
     if (!capture_button_acquired_) return;
     releaseCaptureButtonInput();
     capture_button_acquired_ = false;

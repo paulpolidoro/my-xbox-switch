@@ -45,7 +45,7 @@ CURL_VERIFY ?= 0
 CURL_VERBOSE ?= 0
 CURL_TIMEOUT_MS ?= 120000
 APP_VERSION ?= $(or $(strip $(shell sed -n '1p' "$(LUNARNX_ROOT)/version.txt" 2>/dev/null)),0.0.0)
-APP_TITLE ?= LunarNX
+APP_TITLE ?= Meu Xbox
 DEV_BRIDGE_UPLOAD_TOKEN ?=
 GIT_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 EXTRA_DFLAGS ?=
@@ -109,8 +109,7 @@ COMMON_FLAGS = $(ARCH) -ffunction-sections -fdata-sections $(DFLAGS) -O2 -Wall -
 CFLAGS  = $(COMMON_FLAGS) \
           -Wno-implicit-function-declaration -Wno-builtin-declaration-mismatch
 CXXFLAGS = $(COMMON_FLAGS) -Wno-builtin-declaration-mismatch -std=gnu++20
-LDFLAGS = -specs=$(LIBNX)/switch.specs -g $(ARCH) -Wl,-Map,$(BUILD)/LunarNX.map \
-    -Wl,--wrap=curl_easy_init
+LDFLAGS = -specs=$(LIBNX)/switch.specs -g $(ARCH) -Wl,-Map,$(BUILD)/LunarNX.map
 
 INCDIRS = -Isrc -Ilib -Ilib/switch/include \
     -I$(MBEDTLS)/include \
@@ -137,10 +136,8 @@ LIBDIRS = $(MBEDTLS_LIBDIR) \
 
 LIBS = -Wl,--start-group -lborealis -lfmt -lyogacore -ltinyxml2 -ldeko3d -lsrtp2 \
     -lopus -lz -lzstd -lbz2 \
-    $(CURL_LIB) -ljson-c -lminiupnpc \
+    $(CURL_LIB) \
     $(FFMPEG_LIBS) \
-    lib/switch/libchiaki.a lib/switch/libgf_complete.a \
-    lib/switch/libjerasure.a lib/switch/libprotobuf-nanopb.a \
     $(USRSCTP_LIBS) \
     -lmbedtls -lmbedx509 -lmbedcrypto -lnx -Wl,--end-group
 
@@ -150,7 +147,6 @@ ROMFS_STAGE = $(BUILD)/romfs
 ROMFS_STAGE_STAMP = $(BUILD)/romfs.stamp
 BOREALIS_RESOURCES = $(shell find $(BOREALIS)/resources -type f 2>/dev/null)
 APP_ROMFS_FILES = $(shell find romfs -type f 2>/dev/null)
-XCLOUD_TITLES_RESOURCE = res/xcloud_titles.json
 ROMFS_SHADERS = romfs/shaders/basic_vsh.dksh \
     romfs/shaders/texture_fsh.dksh \
     romfs/shaders/upscaling_pass_fsh.dksh \
@@ -163,23 +159,14 @@ CXX_SRCS = src/main.cpp lib/qrcodegen/qrcodegen.cpp src/app/ice_candidate_proces
     src/app/xbox_ice_preferences.cpp \
     src/app/xbox_channel_manager.cpp \
     src/app/xbox_session_client.cpp src/app/xbox_stream_session.cpp \
-    src/ui/auth_activity.cpp src/ui/main_activity.cpp src/ui/cloud_library_model.cpp src/ui/cloud_game_card.cpp src/ui/stream_view.cpp src/ui/stream_loading_activity.cpp src/ui/stream_settings_activity.cpp src/ui/button_mapping_activity.cpp src/ui/i18n.cpp src/ui/ui_style.cpp src/ui/qr_code.cpp src/ui/qr_code_view.cpp src/ui/poster_loader.cpp src/ui/recycling_list.cpp \
+    src/ui/auth_activity.cpp src/ui/main_activity.cpp src/ui/stream_view.cpp src/ui/stream_loading_activity.cpp src/ui/stream_settings_activity.cpp src/ui/button_mapping_activity.cpp src/ui/i18n.cpp src/ui/ui_style.cpp src/ui/qr_code.cpp src/ui/qr_code_view.cpp src/ui/poster_loader.cpp \
     src/ui/perf_overlay.cpp src/ui/stream_overlay.cpp \
-    src/ui/platform_activity.cpp src/ui/applet_mode_activity.cpp src/ui/dev_tools_activity.cpp src/ui/ps_activity.cpp src/ui/ps_settings_activity.cpp src/ui/ps_registration_activity.cpp src/ui/psn_login_activity.cpp src/ui/about_activity.cpp \
+    src/ui/applet_mode_activity.cpp src/ui/dev_tools_activity.cpp src/ui/about_activity.cpp \
     src/input/button_mapping.cpp src/input/gamepad_reader.cpp src/input/xinput_encoder.cpp \
     src/input/xbox_input_accumulator.cpp src/input/rumble_controller.cpp \
     src/auth/token_store.cpp src/auth/xbox_signing.cpp src/auth/auth_manager.cpp src/auth/xbox_auth_errors.cpp src/auth/xbox_login_server.cpp \
     src/api/http_client.cpp src/api/xbox_api_client.cpp \
-    src/platform/network_worker.cpp src/platform/chiaki_curl_compat.cpp \
-    src/ps/chiaki_crypto_init.cpp src/ps/chiaki_log_adapter.cpp src/ps/ps_connection_trace.cpp src/ps/ps_credentials.cpp src/ps/ps_route_preferences.cpp \
-    src/ps/ps_discovery.cpp src/ps/ps_registration.cpp \
-    src/ps/ps_registration_diagnostics.cpp src/ps/ps_manager.cpp \
-    src/ps/ps_input_mapper.cpp src/ps/ps_touchpad_reader.cpp src/ps/ps_motion_reader.cpp src/ps/ps_haptics_rumble.cpp src/ps/ps_media_bridge.cpp \
-    src/ps/ps_mock_replay_session.cpp \
-    src/ps/ps_stream_session.cpp src/ps/ps_stream_controller.cpp \
-    src/ps/psn_auth_manager.cpp src/ps/psn_auth_utils.cpp src/ps/ps_pairing_account_codec.cpp src/ps/ps_pairing_account_store.cpp src/ps/ps_pairing_account.cpp src/ps/ps_phone_pairing_server.cpp src/ps/psn_callback_server.cpp src/ps/ps_console_repository.cpp \
-    src/ps/ps_connection_plan.cpp src/ps/ps_remote_connector.cpp \
-    src/tools/ps_mock_lifecycle_activity.cpp \
+    src/platform/network_worker.cpp \
     src/webrtc/peer_manager.cpp src/webrtc/video_rtp_jitter_buffer.cpp \
     src/webrtc/xbox_input_feedback.cpp \
     src/stream/stream_backend_provider.cpp src/stream/media_pipeline.cpp \
@@ -226,17 +213,16 @@ RHO_LIBS = -Wl,--start-group -lborealis -lfmt -lyogacore -ltinyxml2 -ldeko3d \
 all: $(TARGET)
 	@echo "=== Switch Build Complete ===" && ls -lh $(TARGET)
 
-$(TARGET): $(BUILD)/LunarNX.elf $(ROMFS_STAGE_STAMP)
+$(TARGET): $(BUILD)/LunarNX.elf $(ROMFS_STAGE_STAMP) res/icon.jpg
 	$(OBJCOPY) -O binary $< $(BUILD)/LunarNX.bin
-	$(NACP) --create "$(APP_TITLE)" "thinkzhou" $(APP_VERSION) $(BUILD)/nacp.tmp
+	$(NACP) --create "$(APP_TITLE)" "paulpolidoro" $(APP_VERSION) $(BUILD)/nacp.tmp
 	$(ELF2NRO) $< $@ --icon=res/icon.jpg --nacp=$(BUILD)/nacp.tmp --romfsdir=$(ROMFS_STAGE)
 
-$(ROMFS_STAGE_STAMP): $(ROMFS_SHADERS) $(BOREALIS_RESOURCES) $(APP_ROMFS_FILES) $(XCLOUD_TITLES_RESOURCE) $(CHANGELOG_RESOURCE)
+$(ROMFS_STAGE_STAMP): $(ROMFS_SHADERS) $(BOREALIS_RESOURCES) $(APP_ROMFS_FILES) $(CHANGELOG_RESOURCE)
 	rm -rf $(ROMFS_STAGE)
 	mkdir -p $(ROMFS_STAGE)
 	cp -R lib/borealis/resources/. $(ROMFS_STAGE)/
 	cp -R romfs/. $(ROMFS_STAGE)/
-	cp $(XCLOUD_TITLES_RESOURCE) $(ROMFS_STAGE)/xcloud_titles.json
 	cp $(CHANGELOG_RESOURCE) $(ROMFS_STAGE)/changelog.json
 	touch $@
 
@@ -291,9 +277,9 @@ RHO_ELF    = $(BUILD)/Rho.elf
 rho: $(RHO_TARGET)
 	@echo "=== rho Switch Build Complete ===" && ls -lh $(RHO_TARGET)
 
-$(RHO_TARGET): $(RHO_ELF) $(ROMFS_STAGE_STAMP)
+$(RHO_TARGET): $(RHO_ELF) $(ROMFS_STAGE_STAMP) res/icon.jpg
 	$(OBJCOPY) -O binary $< $(BUILD)/Rho.bin
-	$(NACP) --create Rho "thinkzhou" $(APP_VERSION) $(BUILD)/nacp_rho.tmp
+	$(NACP) --create Rho "paulpolidoro" $(APP_VERSION) $(BUILD)/nacp_rho.tmp
 	$(ELF2NRO) $< $@ --icon=res/icon.jpg --nacp=$(BUILD)/nacp_rho.tmp --romfsdir=$(ROMFS_STAGE)
 
 $(RHO_ELF): $(RHO_CXX_OBJS) $(RHO_C_OBJS)

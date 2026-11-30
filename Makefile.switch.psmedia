@@ -33,7 +33,7 @@ PSMEDIA_LIBS = $(subst -lz -lzstd,-lz -lzstd -lbz2,$(LIBS))
 psmedia: $(PSMEDIA_TARGET)
 	@echo "=== PS Media Replay Build Complete ===" && ls -lh $(PSMEDIA_TARGET)
 
-$(PSMEDIA_TARGET): $(PSMEDIA_ELF) $(ROMFS_STAGE_STAMP)
+$(PSMEDIA_TARGET): $(PSMEDIA_ELF) $(ROMFS_STAGE_STAMP) res/icon.jpg
 	$(OBJCOPY) -O binary $< $(PSMEDIA_BUILD)/LunarNXPsMediaReplay.bin
 	$(NACP) --create LunarNXPsMediaReplay "thinkzhou" 0.1.0 $(PSMEDIA_BUILD)/nacp.tmp
 	$(ELF2NRO) $< $@ --icon=res/icon.jpg --nacp=$(PSMEDIA_BUILD)/nacp.tmp --romfsdir=$(ROMFS_STAGE)

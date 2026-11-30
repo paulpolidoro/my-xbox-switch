@@ -84,7 +84,8 @@ private:
     void stopInputLoop();
     void sampleInput(const RuntimeCallbacks& callbacks,
                      int& guide_pulse_frames_remaining,
-                     bool& guide_release_pending);
+                     bool& guide_release_pending,
+                     int& home_guide_frames_remaining);
     void prepareInputForReconnect();
     void controlLoop(std::string session_id,
                      int keep_alive_seconds,

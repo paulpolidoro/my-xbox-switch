@@ -7,7 +7,7 @@ namespace lunar::ui {
 /// Applies the persisted language override before Borealis initializes i18n.
 void configureAppLocale();
 
-/// Returns auto, en-US, zh-Hans, or zh-Hant. Invalid values fall back to auto.
+/// Returns auto, pt-BR, en-US, zh-Hans, or zh-Hant. Invalid values fall back to pt-BR.
 std::string getConfiguredLanguage();
 
 /// Returns the concrete locale currently used by the app.

@@ -88,6 +88,7 @@ public:
     void setBaseUrl(const std::string& url) { base_url_ = url; }
     void setForceRegionIp(const std::string& ip);
     std::string getForceRegionIp() const;
+    void setPreferredConsoleIp(const std::string& ip);
     void setPreferredGameLanguage(const std::string& locale);
     std::string getPreferredGameLanguage() const;
     void setDefaultVideoBackend(stream::VideoBackend backend);
@@ -170,6 +171,7 @@ private:
     int stream_width_ = 1280;
     int stream_height_ = 720;
     std::string base_url_;
+    std::string preferred_console_ip_;
     std::string preferred_game_language_ = "en-US";
     StreamProfile active_profile_;
     stream::MediaPipelineOptions active_media_options_;

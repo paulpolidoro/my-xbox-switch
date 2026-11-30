@@ -41,40 +41,53 @@ struct PairingText {
 };
 
 const PairingText& pairingText(const std::string& locale) {
+    static const PairingText portuguese{
+        "pt-BR", "Emparelhamento local do Meu Xbox",
+        "Cole o Account ID Base64 do usuário do console e digite o PIN de 8 dígitos mostrado na TV.",
+        "Account ID Base64", "Cole o Encoded ID, por exemplo AbCdEf12345=",
+        "Abra o PSNTools, busque seu PSN Online ID, copie o Encoded ID em Base64 e cole abaixo.",
+        "Abrir verificador de Account ID do PSNTools",
+        "Só é aceito um Account ID Base64 de 8 bytes.", "PIN de 8 dígitos",
+        "Enviar para o Switch", "O Account ID e o PIN vão só para o Meu Xbox na sua rede local.",
+        "Enviado. Veja o resultado do emparelhamento no Switch.",
+        "Account ID ou PIN inválido.",
+        "Account ID Base64 inválido. A decodificação precisa ter exatamente 8 bytes.",
+        "O PIN precisa ter exatamente 8 dígitos."
+    };
     static const PairingText english{
-        "en", "LunarNX local pairing",
+        "en", "Meu Xbox local pairing",
         "Paste the console user's Base64 Account ID, then enter the 8-digit PIN shown by the console.",
         "Base64 Account ID", "Paste the Encoded ID, for example AbCdEf12345=",
         "Open PSNTools, search for your PSN Online ID, then copy the Base64 Encoded ID and paste it below.",
         "Open PSNTools Account ID Checker",
         "Only an 8-byte Base64 Account ID is accepted.", "8-digit PIN",
-        "Send to Switch", "Account ID and PIN are sent only to LunarNX on your local network.",
+        "Send to Switch", "Account ID and PIN are sent only to Meu Xbox on your local network.",
         "Sent. Check your Switch for the pairing result.",
         "Invalid Account ID or PIN.",
         "Invalid Base64 Account ID. It must decode to exactly 8 bytes.",
         "PIN must contain exactly 8 digits."
     };
     static const PairingText simplified{
-        "zh-CN", "LunarNX 本地配对",
+        "zh-CN", "Meu Xbox 本地配对",
         "请粘贴主机用户的 Base64 Account ID，然后输入主机画面显示的 8 位 PIN 码。",
         "Base64 Account ID", "粘贴 Encoded ID，例如 AbCdEf12345=",
         "打开 PSNTools，搜索你的 PSN 在线 ID，复制 Base64 格式的 Encoded ID，再粘贴到下方。",
         "打开 PSNTools Account ID 查询工具",
         "仅接受解码后为 8 字节的 Base64 Account ID。", "8 位 PIN 码",
-        "发送到 Switch", "Account ID 和 PIN 只会通过当前局域网发送给 LunarNX。",
+        "发送到 Switch", "Account ID 和 PIN 只会通过当前局域网发送给 Meu Xbox。",
         "已发送，请查看 Switch 上的配对结果。",
         "Account ID 或 PIN 无效。",
         "Base64 Account ID 无效。解码后必须正好为 8 字节。",
         "PIN 必须正好包含 8 位数字。"
     };
     static const PairingText traditional{
-        "zh-TW", "LunarNX 本機配對",
+        "zh-TW", "Meu Xbox 本機配對",
         "請貼上主機使用者的 Base64 Account ID，然後輸入主機畫面顯示的 8 位 PIN 碼。",
         "Base64 Account ID", "貼上 Encoded ID，例如 AbCdEf12345=",
         "開啟 PSNTools，搜尋你的 PSN 線上 ID，複製 Base64 格式的 Encoded ID，再貼到下方。",
         "開啟 PSNTools Account ID 查詢工具",
         "僅接受解碼後為 8 位元組的 Base64 Account ID。", "8 位 PIN 碼",
-        "傳送至 Switch", "Account ID 和 PIN 只會透過目前區域網路傳送給 LunarNX。",
+        "傳送至 Switch", "Account ID 和 PIN 只會透過目前區域網路傳送給 Meu Xbox。",
         "已傳送，請查看 Switch 上的配對結果。",
         "Account ID 或 PIN 無效。",
         "Base64 Account ID 無效。解碼後必須正好為 8 位元組。",
@@ -82,7 +95,8 @@ const PairingText& pairingText(const std::string& locale) {
     };
     if (locale == "zh-Hans") return simplified;
     if (locale == "zh-Hant") return traditional;
-    return english;
+    if (locale == "en-US") return english;
+    return portuguese;
 }
 
 int hexValue(char c) {

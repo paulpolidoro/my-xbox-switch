@@ -159,8 +159,8 @@ bool PsnAuthManager::openWebApplet(std::string& authorization_code) {
     AppletType applet_type = appletGetAppletType();
     if (applet_type != AppletType_Application &&
         applet_type != AppletType_SystemApplication) {
-        return fail("PSN login requires application mode. Launch Homebrew Menu "
-                    "with Title Override, then reopen LunarNX");
+        return fail("O login PSN exige o modo de aplicativo. Abra o Homebrew Menu "
+                    "com Title Override e abra o Meu Xbox de novo");
     }
 
     WebCommonConfig config{};

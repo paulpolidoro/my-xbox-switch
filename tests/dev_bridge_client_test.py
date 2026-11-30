@@ -58,7 +58,7 @@ require("X-LunarNX-Commit" in client and "X-LunarNX-Device" in client and
 require("envSetNextLoad" in ui and "Application::quit" in ui,
         "successful installation must relaunch the installed NRO")
 require("new DevToolsActivity" not in platform and
-        'lunarnx/about/home_entry_title' in platform,
+        "new AboutActivity" in platform,
         "development bridge UI must remain built but hidden from the platform page")
 require('makeAppFrame(brls::getStr("lunarnx/dev/title"), scroll)' in ui and
         'title->setText(brls::getStr("lunarnx/dev/title"))' not in ui and

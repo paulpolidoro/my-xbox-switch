@@ -210,7 +210,7 @@ bool MediaPipeline::initialize(int width, int height, PerfStats* perf,
         video_renderer_->setHoldNonTargetStartupFrames(
             options.hold_non_target_startup_frames);
         lunar::diagnosticLog("media", "video renderer init begin");
-        if (!video_renderer_->initialize("LunarNX", width, height)) {
+        if (!video_renderer_->initialize("Meu Xbox", width, height)) {
             lunar::diagnosticLog("media", "video renderer init failed");
             shutdownUnlocked();
             return false;

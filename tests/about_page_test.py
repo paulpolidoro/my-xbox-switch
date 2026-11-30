@@ -16,10 +16,11 @@ def require(condition, message):
         raise SystemExit(f"FAIL: {message}")
 
 
-require('makeLabel("LunarNX"' in ABOUT and
+require('getStr("lunarnx/common/app_name")' in ABOUT and
+        'makeLabel("MX"' in ABOUT and
         'makeLabel("v" LUNARNX_VERSION' in ABOUT and
         'makeAppFrame(brls::getStr("lunarnx/common/about"), workspace)' in ABOUT,
-        "About page must retain a compact LunarNX identity and shared frame")
+        "About page must retain a compact Meu Xbox identity and shared frame")
 require("Tab::Project" in ABOUT and "Tab::Changelog" in ABOUT and
         "Tab::Community" in ABOUT and "Tab::Support" in ABOUT and
         "BUTTON_LB" in ABOUT and
@@ -28,10 +29,10 @@ require("Tab::Project" in ABOUT and "Tab::Changelog" in ABOUT and
 require("button->setGrow(1.0f)" in ABOUT and
         "tab_community_" in ABOUT,
         "About tabs must expand evenly across the available width")
-require('"thinkzhou"' in ABOUT and "LunarNX Team" not in ABOUT and
+require('"paulpolidoro"' in ABOUT and "LunarNX Team" not in ABOUT and
         'https://github.com/thinkzhou/LunarNX' in ABOUT and
         "QrCodeView" in ABOUT and "makeQrCode(kRepositoryUrl)" in ABOUT,
-        "About project tab must identify thinkzhou and prominently expose the repository")
+        "About project tab must identify paulpolidoro and prominently expose the repository")
 require('"chiaki-ng"' in ABOUT and '"Borealis"' in ABOUT and
         '"libpeer"' in ABOUT and '"FFmpeg"' in ABOUT and
         "AGPL-3.0-only-OpenSSL" in ABOUT,
@@ -67,13 +68,14 @@ require(QQ_GROUP_IMAGE.is_file() and
         QQ_GROUP_IMAGE.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"),
         "QQ group image must be bundled as a PNG resource")
 require("new DevToolsActivity" not in PLATFORM and
-        "lunarnx/about/home_entry_title" in PLATFORM and
-        "new AboutActivity" in PLATFORM,
-        "platform home must replace the development-tools tile with About")
-require("lunarnx/common/about" in MAIN,
-        "Xbox page About button must remain localized")
+        "new AboutActivity" in PLATFORM and
+        "lunarnx/common/about" in PLATFORM,
+        "platform home must keep About available without a development-tools tile")
+require("lunarnx/common/settings" in MAIN and
+        "lunarnx/common/about" not in MAIN,
+        "Xbox home must show Settings and keep About hidden")
 
-for locale in ("en-US", "zh-Hans", "zh-Hant"):
+for locale in ("en-US", "pt-BR", "zh-Hans", "zh-Hant"):
     text = (ROOT / f"romfs/i18n/{locale}/lunarnx.json").read_text()
     for key in (
         "home_entry_title", "tab_project", "tab_changelog", "tab_community",
@@ -87,7 +89,7 @@ for locale in ("en-US", "zh-Hans", "zh-Hant"):
     ):
         require(f'"{key}"' in text,
                 f"missing About localization {key} for {locale}")
-    require("LunarNX Team" not in text and "thinkzhou" in text,
-            f"About developer credit must be thinkzhou for {locale}")
+    require("LunarNX Team" not in text and "paulpolidoro" in text,
+            f"About developer credit must be paulpolidoro for {locale}")
 
 print("About page tests passed")

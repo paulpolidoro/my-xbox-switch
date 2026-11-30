@@ -53,7 +53,7 @@ public:
     VideoRenderer();
     ~VideoRenderer();
 
-    bool initialize(const char* title = "LunarNX", int width = 1280, int height = 720);
+    bool initialize(const char* title = "Meu Xbox", int width = 1280, int height = 720);
     void setPerfStats(PerfStats* stats) { perf_ = stats; }
     void setProgressSink(std::atomic<uint8_t>* stage,
                          std::atomic<uint64_t>* stage_started_ns);

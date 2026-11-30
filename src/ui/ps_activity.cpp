@@ -481,7 +481,7 @@ brls::View* PsActivity::createContentView() {
     sidebar->setPadding(24, 18, 24, 18);
     sidebar->setBackgroundColor(p.surface);
     auto* wordmark = new brls::Label();
-    wordmark->setText("LUNARNX");
+    wordmark->setText(brls::getStr("lunarnx/common/app_name"));
     wordmark->setFontSize(23);
     wordmark->setTextColor(p.accent);
     wordmark->setHeight(58);

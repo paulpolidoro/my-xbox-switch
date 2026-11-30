@@ -119,7 +119,7 @@ brls::View* StreamLoadingActivity::createContentView() {
     header->setAlignItems(brls::AlignItems::CENTER);
 
     auto* brand = new brls::Label();
-    brand->setText("LUNARNX");
+    brand->setText(brls::getStr("lunarnx/common/app_name"));
     brand->setFontSize(26);
     brand->setTextColor(p.accent);
     brand->setVerticalAlign(brls::VerticalAlign::CENTER);

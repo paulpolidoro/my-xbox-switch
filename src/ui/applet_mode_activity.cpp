@@ -132,7 +132,7 @@ brls::View* AppletModeActivity::createContentView() {
     card->addView(exit);
 
     root->addView(card);
-    return makeAppFrame("LunarNX", root);
+    return makeAppFrame(brls::getStr("lunarnx/common/app_name"), root);
 }
 
 } // namespace lunar::ui

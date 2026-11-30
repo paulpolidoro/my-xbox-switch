@@ -30,30 +30,38 @@ struct HelperText {
 };
 
 const HelperText& helperText(const std::string& locale) {
+    static const HelperText portuguese{
+        "pt-BR", "Entrar no Meu Xbox", "Entre na sua conta Xbox",
+        "Copie este código de uso único e abra a página de login da Microsoft.",
+        "Seu código de login", "Copiar código", "Copiado", "Abrir login da Microsoft",
+        "Cole o código e termine o login. O Meu Xbox continua sozinho.",
+        "Sua senha e seus tokens não passam por esta página."
+    };
     static const HelperText english{
-        "en", "LunarNX Xbox sign-in", "Sign in to Xbox for LunarNX",
+        "en", "Meu Xbox sign-in", "Sign in to Xbox for Meu Xbox",
         "Copy this one-time code, then open the Microsoft sign-in page.",
         "Your sign-in code", "Copy code", "Copied", "Open Microsoft sign-in",
-        "Paste the code and finish signing in. LunarNX will continue automatically.",
+        "Paste the code and finish signing in. Meu Xbox will continue automatically.",
         "Your password and tokens never pass through this page."
     };
     static const HelperText simplified{
-        "zh-CN", "LunarNX Xbox 登录", "登录 Xbox 并连接 LunarNX",
+        "zh-CN", "Meu Xbox 登录", "登录 Xbox 并连接 Meu Xbox",
         "复制下方的一次性代码，然后打开 Microsoft 登录页面。",
         "你的登录代码", "复制代码", "已复制", "打开 Microsoft 登录页面",
-        "粘贴代码并完成登录，LunarNX 会自动继续。",
+        "粘贴代码并完成登录，Meu Xbox 会自动继续。",
         "你的密码和 token 不会经过本页面。"
     };
     static const HelperText traditional{
-        "zh-TW", "LunarNX Xbox 登入", "登入 Xbox 並連線 LunarNX",
+        "zh-TW", "Meu Xbox 登入", "登入 Xbox 並連線 Meu Xbox",
         "複製下方的一次性代碼，然後開啟 Microsoft 登入頁面。",
         "你的登入代碼", "複製代碼", "已複製", "開啟 Microsoft 登入頁面",
-        "貼上代碼並完成登入，LunarNX 會自動繼續。",
+        "貼上代碼並完成登入，Meu Xbox 會自動繼續。",
         "你的密碼和 token 不會經過本頁面。"
     };
     if (locale == "zh-Hans") return simplified;
     if (locale == "zh-Hant") return traditional;
-    return english;
+    if (locale == "en-US") return english;
+    return portuguese;
 }
 
 std::string htmlEscape(const std::string& value) {

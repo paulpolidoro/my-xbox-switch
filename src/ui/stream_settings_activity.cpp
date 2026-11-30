@@ -1,7 +1,6 @@
 #ifdef __SWITCH__
 #include "stream_settings_activity.h"
 
-#include "button_mapping_activity.h"
 #include "i18n.h"
 #include "ui_style.h"
 #include "../common.h"
@@ -10,6 +9,7 @@
 #include <cJSON.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -20,29 +20,26 @@
 namespace lunar::ui {
 namespace {
 
-struct RegionOption {
+struct ResolutionOption {
+    int width;
+    int height;
     const char* label_key;
-    const char* ip;
 };
 
-const RegionOption kRegions[] = {
-    {"lunarnx/settings/region_us1", "4.2.2.2"},
-    {"lunarnx/settings/region_us2", "143.244.47.65"},
-    {"lunarnx/settings/region_europe", "194.25.0.68"},
-    {"lunarnx/settings/region_japan1", "138.199.21.239"},
-    {"lunarnx/settings/region_japan2", "210.131.113.123"},
-    {"lunarnx/settings/region_korea1", "168.126.63.1"},
-    {"lunarnx/settings/region_korea2", "121.125.60.151"},
-    {"lunarnx/settings/region_australia", "203.41.44.20"},
-    {"lunarnx/settings/region_brazil1", "200.221.11.101"},
-    {"lunarnx/settings/region_brazil2", "169.150.198.66"},
-    {"lunarnx/settings/region_south_india", "104.211.224.146"},
-    {"lunarnx/settings/region_central_india", "104.211.96.159"},
-    {"lunarnx/settings/region_poland", "45.134.212.66"},
-    {"lunarnx/settings/region_auto", ""},
+const ResolutionOption kResolutions[] = {
+    {1280, 720, "lunarnx/settings/resolution_720p"},
+    {1920, 1080, "lunarnx/settings/resolution_1080p"},
+    {2560, 1440, "lunarnx/settings/resolution_1440p"},
 };
 
-constexpr size_t kRegionCount = sizeof(kRegions) / sizeof(kRegions[0]);
+constexpr int kBitrateKbps[] = {5000, 10000, 15000, 20000, 30000};
+constexpr const char* kBitrateLabelKeys[] = {
+    "lunarnx/settings/bitrate_5",
+    "lunarnx/settings/bitrate_10",
+    "lunarnx/settings/bitrate_15",
+    "lunarnx/settings/bitrate_20",
+    "lunarnx/settings/bitrate_30",
+};
 
 struct LanguageOption {
     const char* value;
@@ -51,57 +48,73 @@ struct LanguageOption {
 
 const LanguageOption kLanguages[] = {
     {"auto", "lunarnx/settings/language_auto"},
+    {"pt-BR", "lunarnx/settings/language_portuguese"},
     {"en-US", "lunarnx/settings/language_english"},
     {"zh-Hans", "lunarnx/settings/language_simplified"},
     {"zh-Hant", "lunarnx/settings/language_traditional"},
 };
 
-constexpr size_t kLanguageCount = sizeof(kLanguages) / sizeof(kLanguages[0]);
-
-struct GameLanguageOption {
-    const char* value;
-    const char* label;
-};
-
-const GameLanguageOption kGameLanguages[] = {
-    {"auto", ""},
-    {"ar-SA", "Arabic (Saudi Arabia)"},
-    {"cs-CZ", "Czech"},
-    {"da-DK", "Danish"},
-    {"de-DE", "Deutsch"},
-    {"el-GR", "Greek"},
-    {"en-GB", "English (United Kingdom)"},
-    {"en-US", "English (United States)"},
-    {"es-ES", "Espanol (Espana)"},
-    {"es-MX", "Espanol (Mexico)"},
-    {"fi-FI", "Finnish"},
-    {"fr-FR", "Francais"},
-    {"he-IL", "Hebrew"},
-    {"hu-HU", "Hungarian"},
-    {"it-IT", "Italiano"},
-    {"ja-JP", "Japanese"},
-    {"ko-KR", "Korean"},
-    {"nb-NO", "Norwegian"},
-    {"nl-NL", "Dutch"},
-    {"pl-PL", "Polish"},
-    {"pt-BR", "Portuguese (Brazil)"},
-    {"pt-PT", "Portuguese (Portugal)"},
-    {"ru-RU", "Russian"},
-    {"sk-SK", "Slovak"},
-    {"sv-SE", "Swedish"},
-    {"tr-TR", "Turkish"},
-    {"zh-CN", "Chinese (Simplified)"},
-    {"zh-TW", "Chinese (Traditional)"},
-};
-
-constexpr size_t kGameLanguageCount =
-    sizeof(kGameLanguages) / sizeof(kGameLanguages[0]);
-
-int gameLanguageIndex(const std::string& locale) {
-    for (size_t i = 0; i < kGameLanguageCount; ++i) {
-        if (locale == kGameLanguages[i].value) return static_cast<int>(i);
+int languageIndex(const std::string& language) {
+    for (int i = 0; i < 5; ++i) {
+        if (language == kLanguages[i].value) return i;
     }
+    return 1;
+}
+
+int resolutionIndex(int height) {
+    if (height >= 1440) return 2;
+    if (height >= 1080) return 1;
     return 0;
+}
+
+int bitrateIndex(int bitrate_kbps) {
+    int closest = 0;
+    for (int i = 1; i < 5; ++i) {
+        if (std::abs(kBitrateKbps[i] - bitrate_kbps) <
+            std::abs(kBitrateKbps[closest] - bitrate_kbps)) {
+            closest = i;
+        }
+    }
+    return closest;
+}
+
+std::string trimCopy(std::string value) {
+    while (!value.empty() &&
+           std::isspace(static_cast<unsigned char>(value.front()))) {
+        value.erase(value.begin());
+    }
+    while (!value.empty() &&
+           std::isspace(static_cast<unsigned char>(value.back()))) {
+        value.pop_back();
+    }
+    return value;
+}
+
+bool isIpv4Address(const std::string& ip) {
+    int parts = 0;
+    size_t index = 0;
+    while (parts < 4) {
+        if (index >= ip.size() ||
+            !std::isdigit(static_cast<unsigned char>(ip[index]))) {
+            return false;
+        }
+        int value = 0;
+        int digits = 0;
+        while (index < ip.size() &&
+               std::isdigit(static_cast<unsigned char>(ip[index]))) {
+            value = value * 10 + (ip[index] - '0');
+            ++digits;
+            ++index;
+            if (digits > 3 || value > 255) return false;
+        }
+        if (digits == 0) return false;
+        ++parts;
+        if (parts < 4) {
+            if (index >= ip.size() || ip[index] != '.') return false;
+            ++index;
+        }
+    }
+    return index == ip.size();
 }
 
 std::string systemGameLanguage() {
@@ -126,20 +139,6 @@ std::string systemGameLanguage() {
     if (language == "pt-BR") return "pt-BR";
     if (language == "ru") return "ru-RU";
     return "en-US";
-}
-
-int regionIndexForIp(const std::string& ip) {
-    for (size_t i = 0; i < kRegionCount; ++i) {
-        if (ip == kRegions[i].ip) return static_cast<int>(i);
-    }
-    return 0;
-}
-
-int languageIndex(const std::string& language) {
-    for (size_t i = 0; i < kLanguageCount; ++i) {
-        if (language == kLanguages[i].value) return static_cast<int>(i);
-    }
-    return 0;
 }
 
 cJSON* readConfig() {
@@ -176,27 +175,6 @@ bool writeConfig(cJSON* root) {
     }
     std::free(json);
     return written;
-}
-
-void saveRegion(const char* ip) {
-    cJSON* root = readConfig();
-    cJSON_DeleteItemFromObject(root, "force_region_ip");
-    cJSON_AddStringToObject(root, "force_region_ip", ip ? ip : "");
-    writeConfig(root);
-    cJSON_Delete(root);
-}
-
-constexpr int kRumbleStrengths[] = {25, 50, 75, 100};
-
-int rumbleStrengthIndex(int percent) {
-    int closest = 0;
-    for (int i = 1; i < 4; ++i) {
-        if (std::abs(kRumbleStrengths[i] - percent) <
-            std::abs(kRumbleStrengths[closest] - percent)) {
-            closest = i;
-        }
-    }
-    return closest;
 }
 
 const char* videoBackendConfigValue(stream::VideoBackend backend) {
@@ -253,16 +231,23 @@ StreamSettingsSnapshot loadStreamSettings() {
     if (!root) return settings;
 
     const cJSON* resolution = cJSON_GetObjectItemCaseSensitive(root, "resolution");
-    if (cJSON_IsNumber(resolution) && resolution->valueint >= 1080) {
-        settings.width = 1920;
-        settings.height = 1080;
+    if (cJSON_IsNumber(resolution)) {
+        const int index = resolutionIndex(resolution->valueint);
+        settings.width = kResolutions[index].width;
+        settings.height = kResolutions[index].height;
     }
     const cJSON* bitrate = cJSON_GetObjectItemCaseSensitive(root, "bitrate");
     if (cJSON_IsNumber(bitrate) && bitrate->valuedouble > 0) {
-        settings.bitrate_kbps = static_cast<int>(bitrate->valuedouble * 1000.0);
-    } else if (settings.height >= 1080) {
-        settings.bitrate_kbps = 20000;
+        settings.bitrate_kbps = kBitrateKbps[bitrateIndex(
+            static_cast<int>(bitrate->valuedouble * 1000.0))];
     }
+    const cJSON* xbox_ip = cJSON_GetObjectItemCaseSensitive(root, "preferred_xbox_ip");
+    if (cJSON_IsString(xbox_ip) && xbox_ip->valuestring &&
+        isIpv4Address(xbox_ip->valuestring)) {
+        settings.preferred_xbox_ip = xbox_ip->valuestring;
+    }
+    const cJSON* swap_face = cJSON_GetObjectItemCaseSensitive(root, "swap_face_buttons");
+    if (cJSON_IsBool(swap_face)) settings.swap_face_buttons = cJSON_IsTrue(swap_face);
     const cJSON* game_language =
         cJSON_GetObjectItemCaseSensitive(root, "preferred_game_language");
     if (cJSON_IsString(game_language) && game_language->valuestring &&
@@ -295,6 +280,11 @@ bool saveStreamSettings(const StreamSettingsSnapshot& settings) {
     cJSON_AddNumberToObject(root, "resolution", settings.height);
     cJSON_DeleteItemFromObject(root, "bitrate");
     cJSON_AddNumberToObject(root, "bitrate", settings.bitrate_kbps / 1000.0);
+    cJSON_DeleteItemFromObject(root, "preferred_xbox_ip");
+    cJSON_AddStringToObject(root, "preferred_xbox_ip",
+                            settings.preferred_xbox_ip.c_str());
+    cJSON_DeleteItemFromObject(root, "swap_face_buttons");
+    cJSON_AddBoolToObject(root, "swap_face_buttons", settings.swap_face_buttons);
     cJSON_DeleteItemFromObject(root, "preferred_game_language");
     cJSON_AddStringToObject(root, "preferred_game_language",
                             settings.preferred_game_language.c_str());
@@ -343,36 +333,32 @@ brls::View* StreamSettingsActivity::createContentView() {
     root->setBackgroundColor(p.background);
     scroll->setContentView(root);
 
-    const bool addGlobalSettings = scope_ == StreamSettingsScope::Global;
-    const bool addXboxSettings = scope_ == StreamSettingsScope::Xbox;
-    if (scope_ == StreamSettingsScope::Global) {
     root->addView(makeSectionHeader(
         brls::getStr("lunarnx/settings/app_section"),
         brls::getStr("lunarnx/settings/app_section_detail")));
     auto* app_card = makeUiCard();
     app_card->setPadding(4, 8, 4, 8);
     std::vector<std::string> language_labels;
-    language_labels.reserve(kLanguageCount);
-    for (const auto& language : kLanguages) {
-        language_labels.emplace_back(brls::getStr(language.label_key));
+    language_labels.reserve(5);
+    for (const auto& option : kLanguages) {
+        language_labels.emplace_back(brls::getStr(option.label_key));
     }
     auto* language = new brls::SelectorCell();
-    language->init(brls::getStr("lunarnx/settings/language"), language_labels,
+    language->init(brls::getStr("lunarnx/settings/language"),
+        language_labels,
         languageIndex(getConfiguredLanguage()),
         [](int selected) {
-            selected = std::max(0, std::min(selected,
-                static_cast<int>(kLanguageCount - 1)));
-            if (saveConfiguredLanguage(kLanguages[selected].value)) {
-                brls::Application::notify(
-                    getLanguageRestartNotice(kLanguages[selected].value));
-            } else {
+            selected = std::max(0, std::min(selected, 4));
+            if (!saveConfiguredLanguage(kLanguages[selected].value)) {
                 brls::Application::notify(
                     brls::getStr("lunarnx/settings/language_save_failed"));
+                return;
             }
+            brls::Application::notify(
+                getLanguageRestartNotice(kLanguages[selected].value));
         });
     app_card->addView(language);
     root->addView(app_card);
-    }
 
     root->addView(makeSectionHeader(
         brls::getStr("lunarnx/settings/video_section"),
@@ -380,189 +366,85 @@ brls::View* StreamSettingsActivity::createContentView() {
     auto* video_card = makeUiCard();
     video_card->setPadding(4, 8, 4, 8);
 
-    if (addXboxSettings) {
+    std::vector<std::string> resolution_labels;
+    resolution_labels.reserve(3);
+    for (const auto& option : kResolutions) {
+        resolution_labels.emplace_back(brls::getStr(option.label_key));
+    }
     auto* resolution = new brls::SelectorCell();
     resolution->init(brls::getStr("lunarnx/settings/resolution"),
-        {brls::getStr("lunarnx/settings/resolution_720p"),
-         brls::getStr("lunarnx/settings/resolution_1080p"),
-         brls::getStr("lunarnx/settings/resolution_1080p_hq")},
-        settings_.height >= 1080
-            ? (settings_.bitrate_kbps >= 30000 ? 2 : 1)
-            : 0,
+        resolution_labels,
+        resolutionIndex(settings_.height),
         [this](int selected) {
-            if (selected >= 2) {
-                settings_.width = 1920;
-                settings_.height = 1080;
-                settings_.bitrate_kbps = 30000;
-            } else if (selected == 1) {
-                settings_.width = 1920;
-                settings_.height = 1080;
-                settings_.bitrate_kbps = 20000;
-            } else {
-                settings_.width = 1280;
-                settings_.height = 720;
-                settings_.bitrate_kbps = 10000;
-            }
+            selected = std::max(0, std::min(selected, 2));
+            settings_.width = kResolutions[selected].width;
+            settings_.height = kResolutions[selected].height;
         });
     video_card->addView(resolution);
-    }
 
-    if (addGlobalSettings) {
-    int backend_index = 0;
-    if (settings_.video_backend == stream::VideoBackend::HardwareCopyOut) {
-        backend_index = 1;
-    } else if (settings_.video_backend == stream::VideoBackend::Software) {
-        backend_index = 2;
+    std::vector<std::string> bitrate_labels;
+    bitrate_labels.reserve(5);
+    for (const char* key : kBitrateLabelKeys) {
+        bitrate_labels.emplace_back(brls::getStr(key));
     }
-    auto* decoder = new brls::SelectorCell();
-    decoder->init(brls::getStr("lunarnx/settings/decoder"),
-        {brls::getStr("lunarnx/settings/decoder_hardware"),
-         brls::getStr("lunarnx/settings/decoder_copy"),
-         brls::getStr("lunarnx/settings/decoder_software")},
-        backend_index,
+    auto* bitrate = new brls::SelectorCell();
+    bitrate->init(brls::getStr("lunarnx/settings/bitrate"),
+        bitrate_labels,
+        bitrateIndex(settings_.bitrate_kbps),
         [this](int selected) {
-            if (selected == 1) {
-                settings_.video_backend = stream::VideoBackend::HardwareCopyOut;
-            } else if (selected == 2) {
-                settings_.video_backend = stream::VideoBackend::Software;
-            } else {
-                settings_.video_backend = stream::VideoBackend::HardwareZeroCopy;
-            }
-            if (ctrl_) ctrl_->setDefaultVideoBackend(settings_.video_backend);
+            selected = std::max(0, std::min(selected, 4));
+            settings_.bitrate_kbps = kBitrateKbps[selected];
         });
-    video_card->addView(decoder);
-    }
+    video_card->addView(bitrate);
     root->addView(video_card);
 
-    if (addGlobalSettings) {
-    root->addView(makeSectionHeader(
-        brls::getStr("lunarnx/settings/image_section"),
-        brls::getStr("lunarnx/settings/image_section_detail")));
-    auto* image_card = makeUiCard();
-    image_card->setPadding(4, 8, 4, 8);
-
-    int post_index = 0;
-    if (settings_.post_process_mode == stream::PostProcessMode::Upscale) {
-        post_index = 1;
-    } else if (settings_.post_process_mode == stream::PostProcessMode::UpscaleRcas) {
-        post_index = 2;
-    }
-    auto* post = new brls::SelectorCell();
-    post->init(brls::getStr("lunarnx/settings/post_processing"),
-        {brls::getStr("lunarnx/settings/off"),
-         brls::getStr("lunarnx/settings/upscale"),
-         brls::getStr("lunarnx/settings/upscale_rcas")},
-        post_index,
-        [this](int selected) {
-            if (selected == 1) {
-                settings_.post_process_mode = stream::PostProcessMode::Upscale;
-            } else if (selected == 2) {
-                settings_.post_process_mode = stream::PostProcessMode::UpscaleRcas;
-            } else {
-                settings_.post_process_mode = stream::PostProcessMode::Off;
-            }
-        });
-    image_card->addView(post);
-
-    auto* dithering = new brls::BooleanCell();
-    dithering->init(brls::getStr("lunarnx/settings/dithering"),
-        settings_.dithering_enabled,
-        [this](bool enabled) {
-            settings_.dithering_enabled = enabled;
-        });
-    image_card->addView(dithering);
-    root->addView(image_card);
-    }
-
-    if (scope_ == StreamSettingsScope::Xbox) {
     root->addView(makeSectionHeader(
         brls::getStr("lunarnx/settings/controller_section"),
-        brls::getStr("lunarnx/settings/controller_section_detail")));
+        brls::getStr("lunarnx/settings/swap_face_buttons_detail")));
     auto* controller_card = makeUiCard();
     controller_card->setPadding(4, 8, 4, 8);
-
-    auto* vibration = new brls::BooleanCell();
-    vibration->init(brls::getStr("lunarnx/settings/vibration"),
-        settings_.vibration_enabled,
+    auto* swap_faces = new brls::BooleanCell();
+    swap_faces->init(brls::getStr("lunarnx/settings/swap_face_buttons"),
+        settings_.swap_face_buttons,
         [this](bool enabled) {
-            settings_.vibration_enabled = enabled;
-            if (ctrl_) ctrl_->setRumbleEnabled(enabled);
+            settings_.swap_face_buttons = enabled;
         });
-    controller_card->addView(vibration);
-
-    auto* rumble_strength = new brls::SelectorCell();
-    rumble_strength->init(brls::getStr("lunarnx/settings/rumble_strength"),
-        {"25%", "50%", "75%", "100%"},
-        rumbleStrengthIndex(settings_.rumble_strength_percent),
-        [this](int selected) {
-            selected = std::max(0, std::min(selected, 3));
-            settings_.rumble_strength_percent = kRumbleStrengths[selected];
-            if (ctrl_) {
-                ctrl_->setRumbleStrengthPercent(settings_.rumble_strength_percent);
-            }
-        });
-    controller_card->addView(rumble_strength);
-
-    auto* button_mapping = new brls::DetailCell();
-    button_mapping->setText(brls::getStr("lunarnx/settings/button_mapping"));
-    button_mapping->setDetailText(
-        brls::getStr("lunarnx/settings/button_mapping_detail"));
-    button_mapping->registerClickAction([](brls::View*) -> bool {
-        brls::Application::pushActivity(new ButtonMappingActivity(
-            input::ButtonMappingProfile::Xbox));
-        return true;
-    });
-    controller_card->addView(button_mapping);
+    controller_card->addView(swap_faces);
     root->addView(controller_card);
 
     root->addView(makeSectionHeader(
-        brls::getStr("lunarnx/settings/region_section"),
-        brls::getStr("lunarnx/settings/region_section_detail")));
-    auto* cloud_card = makeUiCard();
-    cloud_card->setPadding(4, 8, 4, 8);
-    std::vector<std::string> game_language_labels;
-    game_language_labels.reserve(kGameLanguageCount);
-    for (const auto& option : kGameLanguages) {
-        game_language_labels.emplace_back(std::strcmp(option.value, "auto") == 0
-            ? brls::getStr("lunarnx/settings/game_language_auto")
-            : option.label);
-    }
-    auto* game_language = new brls::SelectorCell();
-    game_language->init(brls::getStr("lunarnx/settings/game_language"),
-        game_language_labels,
-        gameLanguageIndex(settings_.preferred_game_language),
-        [this](int selected) {
-            selected = std::max(0, std::min(selected,
-                static_cast<int>(kGameLanguageCount - 1)));
-            settings_.preferred_game_language = kGameLanguages[selected].value;
-            if (ctrl_) {
-                ctrl_->setPreferredGameLanguage(
-                    resolvePreferredGameLanguage(settings_.preferred_game_language));
-            }
-        });
-    cloud_card->addView(game_language);
-    std::vector<std::string> region_labels;
-    region_labels.reserve(kRegionCount);
-    for (const auto& region : kRegions) {
-        region_labels.emplace_back(brls::getStr(region.label_key));
-    }
-    auto* region = new brls::SelectorCell();
-    region->init(brls::getStr("lunarnx/settings/region"), region_labels,
-        ctrl_ ? regionIndexForIp(ctrl_->getForceRegionIp()) : 0,
-        [this](int selected) {
-            selected = std::max(0, std::min(selected,
-                static_cast<int>(kRegionCount - 1)));
-            if (ctrl_) ctrl_->setForceRegionIp(kRegions[selected].ip);
-            saveRegion(kRegions[selected].ip);
-            lunar::diagnosticLog("ui-settings", "xCloud region=%s ip=%s",
-                                 kRegions[selected].label_key,
-                                 kRegions[selected].ip[0]
-                                     ? kRegions[selected].ip
-                                     : "(native)");
-        });
-    cloud_card->addView(region);
-    root->addView(cloud_card);
-    }
+        brls::getStr("lunarnx/settings/xbox_ip"),
+        brls::getStr("lunarnx/settings/xbox_ip_hint")));
+    auto* network_card = makeUiCard();
+    network_card->setPadding(4, 8, 4, 8);
+    auto* xbox_ip = new brls::DetailCell();
+    xbox_ip->setText(brls::getStr("lunarnx/settings/xbox_ip"));
+    xbox_ip->setDetailText(settings_.preferred_xbox_ip.empty()
+        ? brls::getStr("lunarnx/settings/xbox_ip_auto")
+        : settings_.preferred_xbox_ip);
+    xbox_ip->registerClickAction([this, xbox_ip](brls::View*) -> bool {
+        brls::Application::getImeManager()->openForText(
+            [this, xbox_ip](const std::string& text) {
+                const std::string ip = trimCopy(text);
+                if (!ip.empty() && !isIpv4Address(ip)) {
+                    brls::Application::notify(
+                        brls::getStr("lunarnx/settings/xbox_ip_invalid"));
+                    return;
+                }
+                settings_.preferred_xbox_ip = ip;
+                xbox_ip->setDetailText(ip.empty()
+                    ? brls::getStr("lunarnx/settings/xbox_ip_auto")
+                    : ip);
+            },
+            brls::getStr("lunarnx/settings/xbox_ip"),
+            brls::getStr("lunarnx/settings/xbox_ip_hint"),
+            15,
+            settings_.preferred_xbox_ip,
+            0);
+        return true;
+    });
+    network_card->addView(xbox_ip);
+    root->addView(network_card);
 
     auto* close = new brls::Button();
     close->setText(brls::getStr("lunarnx/common/done"));
@@ -578,9 +460,7 @@ brls::View* StreamSettingsActivity::createContentView() {
     hint->setHeight(34);
     hint->setHorizontalAlign(brls::HorizontalAlign::RIGHT);
     root->addView(hint);
-    return makeAppFrame(brls::getStr(scope_ == StreamSettingsScope::Global
-        ? "lunarnx/common/global_settings"
-        : "lunarnx/common/xbox_settings"), scroll);
+    return makeAppFrame(brls::getStr("lunarnx/common/settings"), scroll);
 }
 
 void StreamSettingsActivity::closeSettings() {

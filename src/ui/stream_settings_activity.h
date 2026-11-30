@@ -14,6 +14,8 @@ struct StreamSettingsSnapshot {
     int width = 1280;
     int height = 720;
     int bitrate_kbps = 10000;
+    std::string preferred_xbox_ip;
+    bool swap_face_buttons = false;
     std::string preferred_game_language = "auto";
     stream::VideoBackend video_backend = stream::VideoBackend::HardwareZeroCopy;
     stream::PostProcessMode post_process_mode = stream::PostProcessMode::Off;

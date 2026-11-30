@@ -560,6 +560,7 @@ void XboxStreamSession::startInputLoop(RuntimeCallbacks callbacks) {
     input_thread_ = std::thread([this, callbacks]() {
         int guide_pulse_frames_remaining = 0;
         bool guide_release_pending = false;
+        int home_guide_frames_remaining = 0;
         auto next_input_tick = std::chrono::steady_clock::now();
 #if LUNARNX_LATENCY_DIAGNOSTIC_LOG
         auto previous_sample_started = std::chrono::steady_clock::time_point{};
@@ -573,7 +574,8 @@ void XboxStreamSession::startInputLoop(RuntimeCallbacks callbacks) {
             try {
                 sampleInput(callbacks,
                             guide_pulse_frames_remaining,
-                            guide_release_pending);
+                            guide_release_pending,
+                            home_guide_frames_remaining);
             } catch (const std::exception& e) {
                 lunar::diagnosticLog("xbox-input", "input sample exception: %s", e.what());
             } catch (...) {
@@ -615,12 +617,17 @@ void XboxStreamSession::stopInputLoop() {
 void XboxStreamSession::sampleInput(
     const RuntimeCallbacks& callbacks,
     int& guide_pulse_frames_remaining,
-    bool& guide_release_pending) {
+    bool& guide_release_pending,
+    int& home_guide_frames_remaining) {
     input::GamepadState gamepad_state{};
     try {
         gamepad_state = gamepad_.read();
     } catch (...) {
         // Keep zeroed input if HID polling fails for this sample.
+    }
+    const bool home_down = input::isStreamHomeButtonPressed();
+    if (home_down) {
+        home_guide_frames_remaining = kGuidePulseFrames;
     }
     if (input_delivery_ready_.load() && callbacks.consume_guide_button &&
         callbacks.consume_guide_button()) {
@@ -638,6 +645,10 @@ void XboxStreamSession::sampleInput(
         guide_release_pending = false;
     }
     gamepad_state = input_router_.route(gamepad_state);
+    if (home_guide_frames_remaining > 0) {
+        gamepad_state.guide = true;
+        if (!home_down) home_guide_frames_remaining--;
+    }
     input_accumulator_.publish(gamepad_state, input_delivery_ready_.load());
 }
 

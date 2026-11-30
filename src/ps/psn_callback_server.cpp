@@ -38,42 +38,54 @@ struct HelperText {
 };
 
 const HelperText& helperText(const std::string& locale) {
+    static const HelperText portuguese{
+        "pt-BR", "Entrar na PSN no Meu Xbox", "Entre na PSN para o Meu Xbox",
+        "Mantenha esta página aberta. O login da Sony abre em outra aba.",
+        "Toque em <b>Abrir login da Sony</b> e termine de entrar.",
+        "Quando aparecer uma página com <b>redirect</b>, copie o endereço completo da barra do navegador.",
+        "Volte a esta aba, cole o endereço abaixo e toque em <b>Enviar para o Switch</b>.",
+        "Abrir login da Sony", "Endereço de redirecionamento da Sony", "Enviar para o Switch",
+        "Sua senha e seus tokens da PSN não passam por esta página. O código de autorização vai direto para o Meu Xbox na sua rede local.",
+        "Enviado ao Meu Xbox", "Olhe para o Switch. O Meu Xbox está concluindo o login.",
+        "Não foi possível ler esse endereço", "Volte e cole o endereço completo de redirecionamento da Sony."
+    };
     static const HelperText english{
-        "en", "LunarNX PSN sign-in", "Sign in to PSN for LunarNX",
+        "en", "Meu Xbox PSN sign-in", "Sign in to PSN for Meu Xbox",
         "Keep this page open. The Sony sign-in page will open in another tab.",
         "Tap <b>Open Sony sign-in</b> and finish signing in.",
         "When a page showing <b>redirect</b> appears, copy the complete address from the browser address bar.",
         "Return to this tab, paste the address below, and tap <b>Send to Switch</b>.",
         "Open Sony sign-in", "Sony redirect address", "Send to Switch",
-        "Your PSN password and tokens are never sent through this page. The authorization code is delivered directly to LunarNX on your local network.",
-        "Sent to LunarNX", "Look at your Switch. LunarNX is completing sign-in now.",
+        "Your PSN password and tokens are never sent through this page. The authorization code is delivered directly to Meu Xbox on your local network.",
+        "Sent to Meu Xbox", "Look at your Switch. Meu Xbox is completing sign-in now.",
         "Could not read that address", "Go back and paste the complete Sony redirect address."
     };
     static const HelperText simplified{
-        "zh-CN", "LunarNX PSN 登录", "登录 PSN 并连接 LunarNX",
+        "zh-CN", "Meu Xbox PSN 登录", "登录 PSN 并连接 Meu Xbox",
         "请保持本页面打开。Sony 登录页面会在新的浏览器标签页中打开。",
         "点击<b>打开 Sony 登录页面</b>并完成登录。",
         "看到内容为 <b>redirect</b> 的页面后，复制浏览器地址栏中的完整地址。",
         "返回本标签页，将地址粘贴到下方，然后点击<b>发送到 Switch</b>。",
         "打开 Sony 登录页面", "Sony 跳转地址", "发送到 Switch",
-        "本页面不会接收你的 PSN 密码或 token。授权 code 只会通过当前局域网直接发送到 LunarNX。",
-        "已发送到 LunarNX", "请查看 Switch，LunarNX 正在完成登录。",
+        "本页面不会接收你的 PSN 密码或 token。授权 code 只会通过当前局域网直接发送到 Meu Xbox。",
+        "已发送到 Meu Xbox", "请查看 Switch，Meu Xbox 正在完成登录。",
         "无法识别这个地址", "请返回并粘贴完整的 Sony 跳转地址。"
     };
     static const HelperText traditional{
-        "zh-TW", "LunarNX PSN 登入", "登入 PSN 並連線 LunarNX",
+        "zh-TW", "Meu Xbox PSN 登入", "登入 PSN 並連線 Meu Xbox",
         "請保持本頁面開啟。Sony 登入頁面會在新的瀏覽器分頁中開啟。",
         "點選<b>開啟 Sony 登入頁面</b>並完成登入。",
         "看到內容為 <b>redirect</b> 的頁面後，複製瀏覽器網址列中的完整網址。",
         "返回本分頁，將網址貼到下方，然後點選<b>傳送至 Switch</b>。",
         "開啟 Sony 登入頁面", "Sony 重新導向網址", "傳送至 Switch",
-        "本頁面不會接收你的 PSN 密碼或 token。授權 code 只會透過目前區域網路直接傳送至 LunarNX。",
-        "已傳送至 LunarNX", "請查看 Switch，LunarNX 正在完成登入。",
+        "本頁面不會接收你的 PSN 密碼或 token。授權 code 只會透過目前區域網路直接傳送至 Meu Xbox。",
+        "已傳送至 Meu Xbox", "請查看 Switch，Meu Xbox 正在完成登入。",
         "無法辨識這個網址", "請返回並貼上完整的 Sony 重新導向網址。"
     };
     if (locale == "zh-Hans") return simplified;
     if (locale == "zh-Hant") return traditional;
-    return english;
+    if (locale == "en-US") return english;
+    return portuguese;
 }
 
 std::string htmlEscape(const std::string& value) {

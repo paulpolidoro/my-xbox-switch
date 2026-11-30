@@ -134,7 +134,7 @@ brls::View* AuthActivity::createContentView() {
     story->setCornerRadius(0);
 
     auto* brand = new brls::Label();
-    brand->setText("LUNARNX");
+    brand->setText(brls::getStr("lunarnx/common/app_name"));
     brand->setFontSize(24);
     brand->setTextColor(p.accent);
     story->addView(brand);
@@ -328,7 +328,7 @@ brls::View* AuthActivity::createContentView() {
     sign_in->addView(footer);
     root->addView(sign_in);
 
-    return makeAppFrame("Xbox", root);
+    return makeAppFrame(brls::getStr("lunarnx/common/app_name"), root);
 }
 
 void AuthActivity::onContentAvailable() {
@@ -462,6 +462,7 @@ bool AuthActivity::resumeSavedSessionIfPresent() {
     auto alive = alive_;
     brls::sync([alive, ctrl]() {
         if (!alive->load()) return;
+        ctrl->loadConsoleCache();
         openXboxHome(ctrl);
     });
     return true;

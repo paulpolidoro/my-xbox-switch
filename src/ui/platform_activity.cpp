@@ -78,40 +78,6 @@ brls::Button* makePlatformTile(const std::string& title,
     return tile;
 }
 
-brls::Button* makeUtilityTile(const std::string& title,
-                              const std::string& detail,
-                              const std::function<void()>& open) {
-    const auto& p = uiPalette();
-    auto* tile = new brls::Button();
-    tile->setStyle(&brls::BUTTONSTYLE_BORDERLESS);
-    tile->setWidth(1024);
-    tile->setHeight(72);
-    tile->setPadding(10, 22, 10, 22);
-    tile->setBackgroundColor(p.surface_alt);
-    tile->setBorderThickness(1);
-    tile->setBorderColor(p.border);
-    tile->setCornerRadius(8);
-    tile->setHighlightCornerRadius(10);
-    tile->setAxis(brls::Axis::ROW);
-    tile->setAlignItems(brls::AlignItems::CENTER);
-
-    auto* label = new brls::Label();
-    label->setText(title);
-    label->setFontSize(18);
-    label->setTextColor(p.text);
-    label->setWidth(240);
-    tile->addView(label);
-    auto* description = makeMutedLabel(detail, 13);
-    description->setGrow(1.0f);
-    description->setSingleLine(true);
-    tile->addView(description);
-    tile->registerClickAction([open](brls::View*) -> bool {
-        open();
-        return true;
-    });
-    return tile;
-}
-
 bool savedFileExists(const char* path) {
     FILE* file = std::fopen(path, "rb");
     if (!file) return false;
@@ -182,15 +148,7 @@ brls::View* PlatformActivity::createContentView() {
     ps_card->setMarginLeft(24);
     platforms->addView(ps_card);
     content->addView(platforms);
-    auto* about_tile = makeUtilityTile(
-        brls::getStr("lunarnx/about/home_entry_title"),
-        brls::getStr("lunarnx/about/home_entry_desc"),
-        []() {
-            brls::Application::pushActivity(
-                new AboutActivity(), brls::TransitionAnimation::NONE);
-        });
-    content->addView(about_tile);
-    wireVerticalGridNavigation({{xbox_card, ps_card}, {about_tile}});
+    wireVerticalGridNavigation({{xbox_card, ps_card}});
     workspace->addView(content);
 
     workspace->registerAction(brls::getStr("lunarnx/common/exit"),
@@ -203,7 +161,7 @@ brls::View* PlatformActivity::createContentView() {
         });
 
     diagnosticLog("ui-platform", "createContentView complete");
-    return makeAppFrame("LunarNX", workspace);
+    return makeAppFrame(brls::getStr("lunarnx/common/app_name"), workspace);
 }
 
 void PlatformActivity::onResume() {

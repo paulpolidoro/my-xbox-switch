@@ -140,6 +140,13 @@ void StreamController::setForceRegionIp(const std::string& ip) {
                          ip.empty() ? "(default)" : ip.c_str());
 }
 
+void StreamController::setPreferredConsoleIp(const std::string& ip) {
+    std::lock_guard<std::mutex> lock(stream_lifecycle_mutex_);
+    preferred_console_ip_ = ip;
+    lunar::diagnosticLog("stream-controller", "preferred_console_ip=%s",
+                         ip.empty() ? "(auto)" : ip.c_str());
+}
+
 std::string StreamController::getForceRegionIp() const {
     // const_cast-like access via mutable auth? auth() is non-const.
     // Provide const path by using const_cast on this for auth().
@@ -906,6 +913,13 @@ bool StreamController::startStream(const std::string& server_id,
                                    int bitrate_kbps) {
     StreamProfile profile = makeHomeStreamProfile(
         server_id, width, height, bitrate_kbps);
+    {
+        std::lock_guard<std::mutex> lock(stream_lifecycle_mutex_);
+        if (!preferred_console_ip_.empty()) {
+            profile.preferred_remote_ice_address = preferred_console_ip_;
+            profile.preferred_remote_ice_port = 0;
+        }
+    }
     return startStreamWithProfile(profile, options);
 }
 
@@ -990,7 +1004,9 @@ bool StreamController::startStreamWithProfile(
     const XboxIcePreference ice_preference = XboxIcePreferenceStore().load(
         profile.type == SessionType::Home ? profile.server_id : std::string{});
     profile.preferred_stun_url = ice_preference.preferred_stun_url;
-    if (profile.type == SessionType::Home && ice_preference.hasHomeRoute()) {
+    if (profile.type == SessionType::Home &&
+        profile.preferred_remote_ice_address.empty() &&
+        ice_preference.hasHomeRoute()) {
         profile.preferred_remote_ice_address = ice_preference.remote_address;
         profile.preferred_remote_ice_port = ice_preference.remote_port;
     }

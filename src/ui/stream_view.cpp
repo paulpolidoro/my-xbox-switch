@@ -3,7 +3,6 @@
 #include "button_mapping_activity.h"
 #include "stream_overlay.h"
 #include "perf_overlay.h"
-#include "ps_settings_activity.h"
 #include "stream_settings_activity.h"
 #include "ui_style.h"
 #include "../diagnostics.h"
@@ -459,16 +458,10 @@ brls::View* StreamView::createContentView() {
         child_activity_visible_ = true;
         runtime_->setVideoPresentationSuspended(true);
         setQuickMenuVisible(false);
-        if (runtime_->getStreamPlatform() == app::StreamPlatform::PlayStation) {
-            brls::Application::pushActivity(
-                new PsSettingsActivity(loadPsSettings()),
-                brls::TransitionAnimation::NONE);
-        } else {
-            brls::Application::pushActivity(
-                new StreamSettingsActivity(nullptr, loadStreamSettings(), {},
-                    StreamSettingsScope::Xbox),
-                brls::TransitionAnimation::NONE);
-        }
+        brls::Application::pushActivity(
+            new StreamSettingsActivity(nullptr, loadStreamSettings(), {},
+                StreamSettingsScope::Xbox),
+            brls::TransitionAnimation::NONE);
         return true;
     });
     quick_menu_->addView(settings_button);
@@ -484,9 +477,7 @@ brls::View* StreamView::createContentView() {
         runtime_->setVideoPresentationSuspended(true);
         setQuickMenuVisible(false);
         brls::Application::pushActivity(new ButtonMappingActivity(
-            runtime_->getStreamPlatform() == app::StreamPlatform::PlayStation
-                ? input::ButtonMappingProfile::PlayStation
-                : input::ButtonMappingProfile::Xbox),
+            input::ButtonMappingProfile::Xbox),
             brls::TransitionAnimation::NONE);
         return true;
     });
@@ -497,10 +488,7 @@ brls::View* StreamView::createContentView() {
     platform_button->setStyle(&brls::BUTTONSTYLE_DEFAULT);
     platform_button->setCornerRadius(0);
     platform_button->setHighlightCornerRadius(3);
-    platform_button->setText(brls::getStr(
-        runtime_->getStreamPlatform() == app::StreamPlatform::PlayStation
-            ? "lunarnx/stream/menu_ps_button"
-            : "lunarnx/stream/menu_xbox_button"));
+    platform_button->setText(brls::getStr("lunarnx/stream/menu_xbox_button"));
     platform_button->registerClickAction([this](brls::View*) -> bool {
         setQuickMenuVisible(false);
         runtime_->requestPlatformHomeButton();

@@ -17,7 +17,7 @@ namespace {
 constexpr long kMaxJsonBytes = 64 * 1024;
 
 bool isSupportedLanguage(const std::string& language) {
-    return language == "auto" || language == "en-US" ||
+    return language == "auto" || language == "pt-BR" || language == "en-US" ||
            language == "zh-Hans" || language == "zh-Hant";
 }
 
@@ -53,7 +53,7 @@ cJSON* readConfig() {
 
 std::string resolveNoticeLocale(const std::string& language) {
     if (language != "auto") {
-        return isSupportedLanguage(language) ? language : "en-US";
+        return isSupportedLanguage(language) ? language : "pt-BR";
     }
 
     uint64_t language_code = 0;
@@ -61,12 +61,15 @@ std::string resolveNoticeLocale(const std::string& language) {
         char language_name[sizeof(language_code) + 1] = {};
         std::memcpy(language_name, &language_code, sizeof(language_code));
         const std::string system_language(language_name);
+        if (system_language == "pt" || system_language == "pt-BR") {
+            return "pt-BR";
+        }
         if (system_language == "zh-Hans" || system_language == "zh-Hant" ||
             system_language == "en-US") {
             return system_language;
         }
     }
-    return "en-US";
+    return "pt-BR";
 }
 
 bool writeConfig(cJSON* root) {
@@ -88,15 +91,15 @@ bool writeConfig(cJSON* root) {
 
 std::string getConfiguredLanguage() {
     cJSON* root = readConfig();
-    if (!root) return "auto";
+    if (!root) return "pt-BR";
 
-    std::string language = "auto";
+    std::string language = "pt-BR";
     cJSON* value = cJSON_GetObjectItemCaseSensitive(root, "language");
     if (value && cJSON_IsString(value) && value->valuestring) {
         language = value->valuestring;
     }
     cJSON_Delete(root);
-    return isSupportedLanguage(language) ? language : "auto";
+    return isSupportedLanguage(language) ? language : "pt-BR";
 }
 
 std::string getResolvedAppLocale() {
@@ -140,10 +143,13 @@ std::string getLanguageRestartNotice(const std::string& language) {
 }
 
 void configureAppLocale() {
-    const std::string language = getConfiguredLanguage();
+    const std::string configured = getConfiguredLanguage();
+    const std::string language = configured == "auto"
+        ? resolveNoticeLocale("auto")
+        : configured;
     brls::Platform::APP_LOCALE_DEFAULT = language;
-    lunar::diagnosticLog("ui-i18n", "startup language=%s",
-                         language.c_str());
+    lunar::diagnosticLog("ui-i18n", "startup language=%s configured=%s",
+                         language.c_str(), configured.c_str());
 }
 
 } // namespace lunar::ui

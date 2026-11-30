@@ -339,9 +339,10 @@ std::vector<IceCandidatePayload> rewriteCandidatesLikeXStreaming(
             continue;
         }
         const int rank = remoteCandidateRank(parts, prefer_public);
-        const bool preferred = !prefer_public && preferred_port > 0 &&
-            addressesEqual(parts.ip, preferred_address) &&
-            parts.port == preferred_port;
+        const bool address_matches = !preferred_address.empty() &&
+            addressesEqual(parts.ip, preferred_address);
+        const bool preferred = !prefer_public && address_matches &&
+            (preferred_port <= 0 || parts.port == preferred_port);
         ranked.push_back(RankedCandidate{
             std::move(candidate),
             std::move(parts),
