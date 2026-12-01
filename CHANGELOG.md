@@ -1,6 +1,28 @@
 # Changelog
 
-Notable LunarNX changes are recorded here by the automated release workflow.
+Notable Meu Xbox changes are recorded here by the automated release workflow.
+
+## [0.5.2](https://github.com/paulpolidoro/my-xbox-switch/compare/v0.5.1...v0.5.2) (2026-12-01)
+
+Lapidação para o release: botão Home com dois gestos, vibração de volta nas configurações e correções de sessão, cancelamento e gravação de arquivos.
+
+### Features
+
+* toque no Home envia o botão Xbox; segurar o Home abre o menu rápido do Switch
+* vibração e intensidade da vibração voltaram para as configurações
+* o seletor de decodificador de vídeo (hardware, cópia por hardware ou software) voltou para as configurações
+
+### Bug Fixes
+
+* sair da transmissão com B espera a GPU terminar antes de liberar as texturas, evitando o erro de software fechado
+* contas sem xCloud não recebem mais "sessão expirada" ao escolher o console logo depois de abrir o app
+* uma página de bloqueio da rede (portal Wi-Fi, firewall) não desconecta mais a conta salva
+* token.json e config.json são gravados de forma atômica; fechar o app no meio da gravação não perde o login
+* Cancelar durante a conexão interrompe as tentativas de verdade
+* configurações alteradas no menu da transmissão não são mais sobrescritas pela tela inicial
+* remapear botões com "Trocar A/B e X/Y" ligado não desfaz mais a troca
+* o Home não fica travado nem reabre o menu sozinho depois de voltar do menu do Switch
+* textos da tela de login e de erro não citam mais o xCloud nem um botão Conectar inexistente
 
 ## [0.5.1](https://github.com/paulpolidoro/my-xbox-switch/compare/v0.5.0...v0.5.1) (2026-12-01)
 
