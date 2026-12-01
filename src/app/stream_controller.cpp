@@ -3,6 +3,7 @@
 #include "../api/api_constants.h"
 
 #include "../common.h"
+#include "../common/atomic_file.h"
 #include "../diagnostics.h"
 #include "stream_profile.h"
 #include "../platform/network_worker.h"
@@ -317,7 +318,7 @@ void StreamController::discardSavedSignIn() {
         consoles_.clear();
         last_console_error_.clear();
     }
-    std::remove(lunar::get_token_path());
+    lunar::removeFileAndBackup(lunar::get_token_path());
     std::remove(lunar::get_xbox_console_cache_path());
     lunar::diagnosticLog("stream-controller", "Discarded expired saved sign-in");
 }
@@ -354,7 +355,7 @@ void StreamController::signOut() {
         input_router_.setOwner(input::StreamInputOwner::Game);
         guide_button_requested_ = false;
     }
-    std::remove(lunar::get_token_path());
+    lunar::removeFileAndBackup(lunar::get_token_path());
     std::remove(lunar::get_xbox_console_cache_path());
     std::remove(lunar::get_xbox_ice_preferences_path());
     setState(StreamState::Idle, "Signed out");
@@ -687,40 +688,6 @@ namespace {
 constexpr long kMaxCloudLibraryCacheBytes = 16L * 1024L * 1024L;
 constexpr long kMaxConsoleCacheBytes = 1024L * 1024L;
 
-bool writeCacheAtomically(const std::string& path, const char* data) {
-    if (!data) return false;
-    const std::string temporary = path + ".tmp";
-    const std::string backup = path + ".bak";
-
-    FILE* output = std::fopen(temporary.c_str(), "wb");
-    if (!output) return false;
-    const size_t length = std::strlen(data);
-    const bool wrote = std::fwrite(data, 1, length, output) == length;
-    const bool closed = std::fclose(output) == 0;
-    if (!wrote || !closed) {
-        std::remove(temporary.c_str());
-        return false;
-    }
-
-    bool had_existing = false;
-    if (FILE* current = std::fopen(path.c_str(), "rb")) {
-        had_existing = true;
-        std::fclose(current);
-    }
-    std::remove(backup.c_str());
-    if (had_existing && std::rename(path.c_str(), backup.c_str()) != 0) {
-        std::remove(temporary.c_str());
-        return false;
-    }
-    if (std::rename(temporary.c_str(), path.c_str()) != 0) {
-        if (had_existing) std::rename(backup.c_str(), path.c_str());
-        std::remove(temporary.c_str());
-        return false;
-    }
-    if (had_existing) std::remove(backup.c_str());
-    return true;
-}
-
 void appendCloudTitleJson(cJSON* arr, const api::CloudTitle& title) {
     if (!arr) return;
     cJSON* obj = cJSON_CreateObject();
@@ -869,7 +836,7 @@ void StreamController::saveCloudLibraryCache() const {
     char* json = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
     if (!json) return;
-    if (writeCacheAtomically(lunar::get_cloud_library_cache_path(), json)) {
+    if (writeFileAtomically(lunar::get_cloud_library_cache_path(), json)) {
         lunar::diagnosticLog("stream-controller", "Saved cloud library cache path=%s",
                              lunar::get_cloud_library_cache_path());
     }
@@ -954,7 +921,7 @@ void StreamController::saveConsoleCache() const {
     char* json = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
     if (!json) return;
-    if (writeCacheAtomically(lunar::get_xbox_console_cache_path(), json)) {
+    if (writeFileAtomically(lunar::get_xbox_console_cache_path(), json)) {
         lunar::diagnosticLog("stream-controller", "Saved console cache count=%zu",
                              copy.size());
     }
@@ -1032,7 +999,8 @@ bool StreamController::startStream(const std::string& server_id,
                                    int width,
                                    int height,
                                    const stream::MediaPipelineOptions& options,
-                                   int bitrate_kbps) {
+                                   int bitrate_kbps,
+                                   CancelCallback cancel) {
     StreamProfile profile = makeHomeStreamProfile(
         server_id, width, height, bitrate_kbps);
     {
@@ -1042,7 +1010,7 @@ bool StreamController::startStream(const std::string& server_id,
             profile.preferred_remote_ice_port = 0;
         }
     }
-    return startStreamWithProfile(profile, options);
+    return startStreamWithProfile(profile, options, std::move(cancel));
 }
 
 bool StreamController::startCloudStream(const std::string& title_id,
@@ -1062,11 +1030,12 @@ bool StreamController::startCloudStream(const std::string& title_id,
                                         int width,
                                         int height,
                                         const stream::MediaPipelineOptions& options,
-                                        int bitrate_kbps) {
+                                        int bitrate_kbps,
+                                        CancelCallback cancel) {
     StreamProfile profile = makeCloudStreamProfile(
         title_id, width, height, bitrate_kbps);
     profile.locale = getPreferredGameLanguage();
-    return startStreamWithProfile(profile, options);
+    return startStreamWithProfile(profile, options, std::move(cancel));
 }
 
 std::shared_ptr<api::XboxApiClient> StreamController::makeApiClient(SessionType type) {

@@ -1,4 +1,5 @@
 #include "token_store.h"
+#include "../common/atomic_file.h"
 #include <cJSON.h>
 #include <cstdio>
 #include <chrono>
@@ -38,6 +39,7 @@ static void set_uint64(F& field, cJSON* obj, const char* key) {
 bool TokenStore::load(const std::string& path) {
     std::lock_guard<std::mutex> lock(mutex_);
     FILE* f = fopen(path.c_str(), "r");
+    if (!f) f = fopen((path + ".bak").c_str(), "r");
     if (!f) return false;
 
     fseek(f, 0, SEEK_END);
@@ -156,15 +158,9 @@ bool TokenStore::save(const std::string& path) const {
     char* json_str = cJSON_Print(root);
     cJSON_Delete(root);
 
-    FILE* f = fopen(path.c_str(), "w");
-    if (!f) {
-        free(json_str);
-        return false;
-    }
-    fputs(json_str, f);
-    fclose(f);
+    const bool saved = writeFileAtomically(path, json_str);
     free(json_str);
-    return true;
+    return saved;
 }
 
 void TokenStore::clear() {

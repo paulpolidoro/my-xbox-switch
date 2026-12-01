@@ -1,6 +1,7 @@
 #include "i18n.h"
 
 #include "../common.h"
+#include "../common/atomic_file.h"
 #include "../diagnostics.h"
 
 #include <borealis.hpp>
@@ -77,12 +78,7 @@ bool writeConfig(cJSON* root) {
     char* json = cJSON_Print(root);
     if (!json) return false;
 
-    bool written = false;
-    FILE* output = std::fopen(lunar::get_config_path(), "wb");
-    if (output) {
-        written = std::fputs(json, output) >= 0;
-        written = std::fclose(output) == 0 && written;
-    }
+    const bool written = lunar::writeFileAtomically(lunar::get_config_path(), json);
     std::free(json);
     return written;
 }

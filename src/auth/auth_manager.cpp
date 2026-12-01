@@ -122,8 +122,13 @@ void AuthManager::noteHttpFailure(const api::HttpResponse& response) {
         last_failure_kind_ = AuthFailureKind::Network;
         return;
     }
-    if (response.status_code == 400 || response.status_code == 401 ||
-        response.status_code == 403) {
+    // Captive portals and filtering proxies answer with HTML pages. Treating
+    // those as a rejected sign-in would discard the saved token.json.
+    const size_t first = response.body.find_first_not_of(" \t\r\n");
+    const bool html_body = first != std::string::npos && response.body[first] == '<';
+    if (!html_body &&
+        (response.status_code == 400 || response.status_code == 401 ||
+         response.status_code == 403)) {
         last_failure_kind_ = AuthFailureKind::Rejected;
         return;
     }
@@ -763,6 +768,7 @@ bool AuthManager::refreshTokensIfNeeded(CancelCallback cancel) {
     auto now = std::chrono::steady_clock::now();
     if (last_refresh_attempt_.time_since_epoch().count() != 0 &&
         now - last_refresh_attempt_ < std::chrono::minutes(1)) {
+        if (hasUsableStreamingTokens()) return true;
         last_failure_kind_ = AuthFailureKind::Unavailable;
         return false;
     }
@@ -851,6 +857,7 @@ bool AuthManager::refreshTokensIfNeeded(CancelCallback cancel) {
                          cloud_token_.base_uri.c_str());
     last_error_.clear();
     last_failure_kind_ = AuthFailureKind::None;
+    cloud_unavailable_ = !cloud_token_.valid();
     persistTokens();
     return true;
 }
@@ -861,7 +868,7 @@ bool AuthManager::shouldRefreshTokens() const {
     if (!hasUsableStreamingTokens()) return true;
     // Older token.json files may only have home gssv_token. Re-derive so xCloud
     // (xgpuweb / xgpuwebf2p) is populated when the account supports it.
-    if (!cloud_token_.valid()) return true;
+    if (!cloud_token_.valid() && !cloud_unavailable_) return true;
     if (d.expires_at_ms == 0) return true;
     auto now_ms = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count());
@@ -903,6 +910,7 @@ void AuthManager::setForceRegionIp(const std::string& ip) {
                          force_region_ip_.empty() ? "(default)" : force_region_ip_.c_str());
     // Region change invalidates any previously denied/cached cloud decision.
     cloud_token_ = {};
+    cloud_unavailable_ = false;
     last_refresh_attempt_ = {};
 }
 
@@ -1061,6 +1069,7 @@ void AuthManager::clearInMemoryTokens() {
     gamertag_.clear();
     last_error_.clear();
     last_refresh_attempt_ = {};
+    cloud_unavailable_ = false;
 }
 
 } // namespace lunar::auth

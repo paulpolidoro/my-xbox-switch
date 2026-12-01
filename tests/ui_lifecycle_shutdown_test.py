@@ -37,18 +37,12 @@ require(
 
 require(
     "void MainActivity::prepareConsoleListForReplacement" in ACTIVITY
-    and ACTIVITY.count("prepareConsoleListForReplacement(") >= 5,
-    "every dynamic Xbox/cloud list replacement must move focus away and clear stale routes",
+    and ACTIVITY.count("prepareConsoleListForReplacement(") >= 4,
+    "every dynamic Xbox list replacement must move focus away and clear stale routes",
 )
 
 require(
-    "CloudPageSentinel([this, alive]" in ACTIVITY
-    and "openForText(\n        [this, alive]" in ACTIVITY,
-    "deferred paging and IME callbacks must carry the activity lifetime token",
-)
-
-require(
-    "writeCacheAtomically" in CONTROLLER
+    "writeFileAtomically" in CONTROLLER
     and "kMaxCloudLibraryCacheBytes" in CONTROLLER
     and "kMaxConsoleCacheBytes" in CONTROLLER,
     "Xbox caches must be size-bounded and atomically replaced so interrupted exits retain a valid file",

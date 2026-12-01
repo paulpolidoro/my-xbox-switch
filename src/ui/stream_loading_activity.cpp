@@ -337,18 +337,23 @@ void StreamLoadingActivity::startConnection() {
             const bool is_cloud = request.target == StreamLaunchTarget::CloudTitle;
             bool ok = false;
             std::string error;
+            auto cancelled = [context]() {
+                return context->state.cancelRequested();
+            };
             try {
                 ok = is_cloud
                     ? ctrl->startCloudStream(request.target_id,
                                              request.width,
                                              request.height,
                                              request.options,
-                                             request.bitrate_kbps)
+                                             request.bitrate_kbps,
+                                             cancelled)
                     : ctrl->startStream(request.target_id,
                                         request.width,
                                         request.height,
                                         request.options,
-                                        request.bitrate_kbps);
+                                        request.bitrate_kbps,
+                                        cancelled);
             } catch (const std::exception& e) {
                 error = std::string("Unexpected connection failure: ") + e.what();
                 lunar::persistentEventLog(

@@ -69,13 +69,13 @@ public:
                      const stream::MediaPipelineOptions& options);
     bool startStream(const std::string& server_id, int width, int height,
                      const stream::MediaPipelineOptions& options,
-                     int bitrate_kbps);
+                     int bitrate_kbps, CancelCallback cancel = {});
     bool startCloudStream(const std::string& title_id, int width = 1280, int height = 720);
     bool startCloudStream(const std::string& title_id, int width, int height,
                           const stream::MediaPipelineOptions& options);
     bool startCloudStream(const std::string& title_id, int width, int height,
                           const stream::MediaPipelineOptions& options,
-                          int bitrate_kbps);
+                          int bitrate_kbps, CancelCallback cancel = {});
     void stopStream();
     void requestStop() override;
     void stopStream(bool set_disconnected) override;

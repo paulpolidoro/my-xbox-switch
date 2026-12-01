@@ -141,6 +141,9 @@ private:
     std::string last_error_;
     std::string force_region_ip_;
     std::chrono::steady_clock::time_point last_refresh_attempt_{};
+    // Set after a full derivation found no xCloud entitlement, so accounts
+    // without xCloud do not re-derive every token on each request.
+    bool cloud_unavailable_ = false;
 };
 
 } // namespace lunar::auth
