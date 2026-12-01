@@ -12,11 +12,8 @@ header = Path("src/input/button_mapping.h").read_text()
 mapping = Path("src/input/button_mapping.cpp").read_text()
 reader = Path("src/input/gamepad_reader.cpp").read_text()
 activity = Path("src/ui/button_mapping_activity.cpp").read_text()
-settings = Path("src/ui/stream_settings_activity.cpp").read_text()
-ps_settings = Path("src/ui/ps_settings_activity.cpp").read_text()
+stream_view = Path("src/ui/stream_view.cpp").read_text()
 controller = Path("src/app/stream_controller.cpp").read_text()
-ps_controller = Path("src/ps/ps_stream_controller.cpp").read_text()
-ps_mapper = Path("src/ps/ps_input_mapper.cpp").read_text()
 switch_makefile = Path("Makefile.switch").read_text()
 desktop_makefile = Path("Makefile.desktop").read_text()
 
@@ -43,15 +40,10 @@ require("reloadButtonMapping();" in reader and
         "each stream input reader must load the saved mapping")
 require("consumed |= mapping" in reader and "auto mapped" in reader,
         "combination mappings must take priority over component mappings")
-require("ButtonMappingProfile::Xbox" in settings and
-        "ButtonMappingProfile::PlayStation" in ps_settings,
-        "each platform settings page must open its own mapping profile")
-require("ButtonMappingProfile::Xbox" in controller and
-        "ButtonMappingProfile::PlayStation" in ps_controller,
-        "each streaming controller must load only its platform mapping")
-require("state.touchpad" in ps_mapper and
-        "CHIAKI_CONTROLLER_BUTTON_TOUCHPAD" in ps_mapper,
-        "PlayStation mapping must support an independent touchpad click target")
+require("new ButtonMappingActivity(\n            input::ButtonMappingProfile::Xbox)" in stream_view,
+        "the stream menu must open the Xbox mapping profile")
+require("ButtonMappingProfile::Xbox" in controller,
+        "the Xbox streaming controller must load the Xbox mapping")
 require("waiting_for_release_ = true" in activity and
         "peak_buttons_ |= buttons" in activity and
         "kCaptureReleaseFrames" in activity,

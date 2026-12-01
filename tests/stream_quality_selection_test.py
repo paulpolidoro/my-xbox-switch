@@ -26,21 +26,20 @@ def main() -> None:
     loading_source = read("src/ui/stream_loading_activity.cpp")
     main_source = read("src/ui/main_activity.cpp")
 
-    require('"lunarnx/settings/resolution_1080p_hq"' in settings_source,
-            "settings must expose a distinct 1080p HQ option")
-    require("settings_.bitrate_kbps >= 30000 ? 2 : 1" in settings_source,
-            "settings must restore the HQ selection")
-    for bitrate in ("10000", "20000", "30000"):
-        require(bitrate in settings_source,
-                f"settings must map a quality tier to {bitrate} kbps")
+    for key in ("resolution_720p", "resolution_1080p", "resolution_1440p"):
+        require(f'"lunarnx/settings/{key}"' in settings_source,
+                f"settings must expose the {key} option")
+    require("constexpr int kBitrateKbps[] = {5000, 10000, 15000, 20000, 30000};"
+            in settings_source,
+            "settings must expose bitrate independently from resolution")
 
     require("bitrate_kbps" in settings_header and
             "bitrate_kbps" in loading_header,
             "quality bitrate must cross the UI request snapshots")
     require("request.bitrate_kbps = stream_bitrate_kbps_" in main_source and
-            "stream_bitrate_kbps_ = updated.bitrate_kbps" in main_source,
-            "MainActivity must preserve the selected bitrate for both targets")
-    require("request.bitrate_kbps)" in loading_source,
+            "stream_bitrate_kbps_ = settings.bitrate_kbps" in main_source,
+            "MainActivity must preserve the selected bitrate")
+    require("request.bitrate_kbps," in loading_source,
             "loading activity must forward bitrate to the controller")
     require("const stream::MediaPipelineOptions& options,\n                     int bitrate_kbps" in controller_header,
             "controller must expose a bitrate-aware launch path")

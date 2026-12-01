@@ -13,7 +13,7 @@ def main():
     peer_connection = Path("lib/libpeer/src/peer_connection.c").read_text()
     asn1write = Path("lib/libpeer/third_party/mbedtls/library/asn1write.c").read_text()
     switch_makefile = Path("Makefile.switch").read_text()
-    docker_build = Path("scripts/docker_build_full.sh").read_text()
+    docker_build = Path("scripts/build_switch_in_container.sh").read_text()
     switch_stubs = Path("src/platform/switch_posix_stubs.c").read_text()
 
     disabled = "mbedtls_ssl_conf_dtls_cookies(&dtls_srtp->conf, NULL, NULL, NULL)" in source

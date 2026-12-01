@@ -25,8 +25,8 @@ def main() -> None:
     require("new lunar::ui::AppletModeActivity()" in entry,
             "limited launch modes must open the instruction page")
     require(entry.index("hasFullApplicationResources(applet_type)") <
-            entry.index("new lunar::ui::PlatformActivity()"),
-            "the launch-mode gate must run before the normal platform page")
+            entry.index("new lunar::ui::AuthActivity()"),
+            "the launch-mode gate must run before the normal sign-in page")
     require("brls::Application::quit();" in activity,
             "the instruction page must let the user exit")
     require("BUTTON_B" in activity,

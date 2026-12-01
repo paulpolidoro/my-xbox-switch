@@ -29,14 +29,14 @@ def main() -> None:
             "Hardware decode packets should be FFmpeg-owned and input-padded")
     require("auto receive_available = [&]()" in decoder,
             "Hardware decode should drain queued NVDEC frames after each send")
-    require("if (ret == AVERROR(EAGAIN))" in decoder,
+    require("if (ret != AVERROR(EAGAIN))" in decoder,
             "Hardware decode should retry only after explicit FFmpeg back-pressure")
     require("ret == AVERROR(EAGAIN) || ret == AVERROR_UNKNOWN" not in decoder,
             "NVDEC status errors must not retry partially consumed H.264 packets")
     require("NVDEC status error; packet not retried" in decoder,
             "NVDEC status errors should leave focused diagnostics")
-    require("hardware avcodec_send_packet retry ret=%d" in decoder,
-            "Hardware decode retry path should be logged")
+    require("hardware avcodec_send_packet ret=%d index=%d attempt=%d" in decoder,
+            "Hardware decode retry attempts should be logged")
     require("NVDEC transfer frame" in decoder,
             "NVDEC transfer path should leave focused diagnostics")
     require("usesHardwareDecode(video_backend_)" in decoder,

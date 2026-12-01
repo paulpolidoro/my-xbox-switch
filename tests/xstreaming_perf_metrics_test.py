@@ -11,7 +11,11 @@ def require(condition: bool, message: str) -> None:
 
 
 def main() -> None:
-    reference = (ROOT / "github_repos/XStreaming/src/components/PerfPanel.tsx").read_text()
+    reference_path = ROOT / "github_repos/XStreaming/src/components/PerfPanel.tsx"
+    if not reference_path.exists():
+        print("SKIP: XStreaming reference checkout is not available")
+        return
+    reference = reference_path.read_text()
     perf_stats = (ROOT / "src/stream/perf_stats.h").read_text()
     overlay = (ROOT / "src/ui/stream_overlay.cpp").read_text()
     overlay_header = (ROOT / "src/ui/stream_overlay.h").read_text()

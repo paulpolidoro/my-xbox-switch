@@ -41,17 +41,14 @@ def main():
             "overlay_->setVisibility" in view and
             "perf_overlay_->setVisible(false)" in view,
             "menu must hide both compact and detailed performance overlays")
-    require("getStreamPlatform() == app::StreamPlatform::PlayStation" in view and
-            "menu_ps_button" in view and "menu_xbox_button" in view,
-            "platform home button must use PlayStation or Xbox labeling")
+    require("menu_xbox_button" in view,
+            "the stream menu must expose the Xbox button")
     require("menu_stream_settings" in view and
-            "new PsSettingsActivity" in view and
             "new StreamSettingsActivity" in view,
-            "stream menu must open settings for the active platform")
+            "stream menu must open the stream settings")
     require("menu_button_mapping" in view and
-            "ButtonMappingProfile::PlayStation" in view and
             "ButtonMappingProfile::Xbox" in view,
-            "stream menu must open the active platform button mapping")
+            "stream menu must open the Xbox button mapping")
     require("menu_resume" in view and "setQuickMenuVisible(false)" in view,
             "stream menu must expose an explicit Resume action")
     require("child_activity_visible_ = true" in view and
@@ -89,7 +86,7 @@ def main():
             "detailed performance visibility must remain internally consistent")
     for text in (zh, en):
         for key in ("menu_title", "menu_hint", "menu_open", "menu_xbox_button",
-                    "menu_ps_button", "menu_stream_settings",
+                    "menu_stream_settings",
                     "menu_button_mapping", "menu_resume",
                     "menu_hide_performance",
                     "menu_show_performance", "menu_disconnect",

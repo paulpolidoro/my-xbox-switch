@@ -32,13 +32,7 @@ def main():
         source,
         "void MainActivity::startConsoleStream",
         "void MainActivity::refreshConsoles")
-    cloud = method_body(
-        source,
-        "void MainActivity::startCloudTitleStream",
-        "} // namespace lunar::ui")
-
     require_poster_batch_cancelled_before_launch(console, "console stream")
-    require_poster_batch_cancelled_before_launch(cloud, "cloud stream")
 
     print("Stream poster lifecycle tests passed")
 

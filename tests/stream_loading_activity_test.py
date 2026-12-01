@@ -46,7 +46,6 @@ def main() -> None:
             "successful startup must hand off to the stream page without a Metal fade")
 
     require("auto* scroll = new brls::ScrollingFrame();" in main_source and
-            "scroll_frame_ = scroll;" in main_source and
             "scroll->setContentView(root);" in main_source and
             "workspace->addView(scroll);" in main_source,
             "MainActivity must retain its known-good ScrollingFrame content host")
@@ -54,10 +53,10 @@ def main() -> None:
             "MainActivity must not construct the crashing hidden overlay")
     require("connecting_overlay_" not in main_header + main_source,
             "MainActivity must not own startup overlay views")
-    require(main_source.count("if (connecting_->exchange(true))") == 2,
-            "home and cloud Play actions must retain atomic duplicate-start guards")
-    require(main_source.count("new StreamLoadingActivity(") == 2,
-            "home and cloud Play actions must both navigate to the startup page")
+    require(main_source.count("if (connecting_->exchange(true))") == 1,
+            "the console Play action must retain its atomic duplicate-start guard")
+    require(main_source.count("new StreamLoadingActivity(") == 1,
+            "the console Play action must navigate to the startup page")
     require(main_source.count("brls::TransitionAnimation::NONE") >= 2,
             "startup page navigation must avoid emulator-sensitive fades")
     require("src/ui/stream_loading_activity.cpp" in switch_makefile,
