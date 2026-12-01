@@ -1,5 +1,6 @@
 #include "gamepad_reader.h"
 #include "../diagnostics.h"
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <new>
@@ -8,6 +9,7 @@
 #include <switch.h>
 #include <borealis/core/application.hpp>
 #include <borealis/core/platform.hpp>
+#include <borealis/core/thread.hpp>
 #include <borealis/platforms/switch/switch_input.hpp>
 #include <atomic>
 #include <mutex>
@@ -23,8 +25,36 @@ std::mutex g_home_button_mutex;
 int g_home_button_users = 0;
 bool g_home_capture_enabled = false;
 std::atomic<bool> g_home_button_armed{false};
+HomeButtonGestureState g_home_gesture{};
+std::chrono::steady_clock::time_point g_home_down_at{};
+// Borealis toggles its Home flag on every hidsys event, so one missed edge
+// (common around the quick menu) inverts it for the rest of the session.
+// Once the shared-memory HID state has reported a press it is trusted alone.
+bool g_home_hid_reliable = false;
 brls::ButtonOverrideMode g_previous_home_button_mode =
     brls::ButtonOverrideMode::NONE;
+
+void resetStreamHomeGestureLocked() {
+    g_home_button_armed.store(false);
+    g_home_gesture = {};
+    g_home_down_at = {};
+    g_home_hid_reliable = false;
+}
+
+void openSwitchQuickMenu() {
+    brls::sync([]() {
+        const Result focused_rc = appletPerformSystemButtonPressingIfInFocus(
+            AppletSystemButtonType_HomeButtonLongPressing);
+        Result debug_rc = 0;
+        if (R_FAILED(focused_rc)) {
+            debug_rc = appletPerformSystemButtonPressing(
+                AppletSystemButtonType_HomeButtonLongPressing);
+        }
+        lunar::persistentEventLog(
+            "gamepad", "home long press system menu rc=0x%x debug_rc=0x%x",
+            focused_rc, debug_rc);
+    });
+}
 
 brls::SwitchInputManager* switchInputManager() {
     auto* platform = brls::Application::getPlatform();
@@ -46,7 +76,7 @@ void acquireStreamHomeButton() {
         return;
     }
     g_previous_home_button_mode = input->homeButtonOverrideMode();
-    g_home_button_armed.store(false);
+    resetStreamHomeGestureLocked();
     input->setHomeButtonOverrideMode(brls::ButtonOverrideMode::CUSTOM_EVENT);
     const Result activated = hidsysActivateHomeButton();
     g_home_capture_enabled = true;
@@ -67,29 +97,51 @@ void releaseStreamHomeButton() {
         input->setHomeButtonOverrideMode(g_previous_home_button_mode);
     }
     g_home_capture_enabled = false;
-    g_home_button_armed.store(false);
+    resetStreamHomeGestureLocked();
     lunar::diagnosticLog("gamepad", "home button capture released");
 #endif
 }
 
-bool isStreamHomeButtonPressed() {
+HomeButtonGesture consumeStreamHomeButton() {
 #ifdef __SWITCH__
     auto* input = switchInputManager();
     if (!input ||
         input->homeButtonOverrideMode() != brls::ButtonOverrideMode::CUSTOM_EVENT) {
-        return false;
+        return HomeButtonGesture::None;
+    }
+    if (appletGetFocusState() != AppletFocusState_InFocus) {
+        // A press seen while the HOME menu or an overlay owns focus is not
+        // ours; require a release in focus before the next gesture.
+        g_home_button_armed.store(false);
+        g_home_gesture = {};
+        return HomeButtonGesture::None;
     }
     HidHomeButtonState hid_state{};
     const bool hid_down = hidGetHomeButtonStates(&hid_state, 1) > 0 &&
         hid_state.buttons != 0;
-    const bool down = hid_down || input->isHomeButtonPressed();
-    if (!down) {
-        g_home_button_armed.store(true);
-        return false;
+    if (hid_down && !g_home_hid_reliable) {
+        g_home_hid_reliable = true;
+        lunar::diagnosticLog("gamepad", "home button HID state is live");
     }
-    return g_home_button_armed.load();
+    const bool down = g_home_hid_reliable
+        ? hid_down
+        : hid_down || input->isHomeButtonPressed();
+    if (!down) g_home_button_armed.store(true);
+
+    const auto now = std::chrono::steady_clock::now();
+    const auto held = down && g_home_gesture.was_down
+        ? std::chrono::duration_cast<std::chrono::milliseconds>(now - g_home_down_at)
+        : std::chrono::milliseconds(0);
+    const HomeButtonGestureState previous = g_home_gesture;
+    const HomeButtonGesture gesture = advanceHomeButtonGesture(
+        g_home_gesture, down, g_home_button_armed.load(), held);
+    if (down && !previous.was_down && g_home_gesture.was_down) {
+        g_home_down_at = now;
+    }
+    if (gesture == HomeButtonGesture::SystemMenu) openSwitchQuickMenu();
+    return gesture;
 #else
-    return false;
+    return HomeButtonGesture::None;
 #endif
 }
 

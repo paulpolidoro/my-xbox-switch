@@ -2,6 +2,7 @@
 
 #include "../common.h"
 #include "button_mapping.h"
+#include "home_button_gesture.h"
 #include <cstdint>
 
 namespace lunar::input {
@@ -53,10 +54,10 @@ private:
 #endif
 };
 
-// While a stream owns the reader, Home is taken from the system and reported
-// here so it can be sent as the Xbox button.
+// While a stream owns the reader, Home is taken from the system. A short press
+// is one Guide edge. A long press opens the Switch quick menu instead.
 void acquireStreamHomeButton();
 void releaseStreamHomeButton();
-bool isStreamHomeButtonPressed();
+HomeButtonGesture consumeStreamHomeButton();
 
 } // namespace lunar::input

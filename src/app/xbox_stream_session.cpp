@@ -625,8 +625,12 @@ void XboxStreamSession::sampleInput(
     } catch (...) {
         // Keep zeroed input if HID polling fails for this sample.
     }
-    const bool home_down = input::isStreamHomeButtonPressed();
-    if (home_down) {
+    const input::HomeButtonGesture home_gesture = input::consumeStreamHomeButton();
+    if (home_gesture == input::HomeButtonGesture::SystemMenu) {
+        // The hold belongs to the Switch quick menu. Drop any Guide pulse
+        // that a previous short press may still be finishing.
+        home_guide_frames_remaining = 0;
+    } else if (home_gesture == input::HomeButtonGesture::GuidePress) {
         home_guide_frames_remaining = kGuidePulseFrames;
     }
     if (input_delivery_ready_.load() && callbacks.consume_guide_button &&
@@ -647,7 +651,7 @@ void XboxStreamSession::sampleInput(
     gamepad_state = input_router_.route(gamepad_state);
     if (home_guide_frames_remaining > 0) {
         gamepad_state.guide = true;
-        if (!home_down) home_guide_frames_remaining--;
+        home_guide_frames_remaining--;
     }
     input_accumulator_.publish(gamepad_state, input_delivery_ready_.load());
 }
