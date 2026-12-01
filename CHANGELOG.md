@@ -2,6 +2,16 @@
 
 Notable LunarNX changes are recorded here by the automated release workflow.
 
+## [0.5.1](https://github.com/paulpolidoro/my-xbox-switch/compare/v0.5.0...v0.5.1) (2026-12-01)
+
+A conta Xbox salva às vezes aparecia conectada, mas ao escolher o console a sessão falhava com 401 e era preciso entrar de novo. Agora o app verifica a sessão ao abrir.
+
+### Bug Fixes
+
+* verifica a sessão Xbox ao abrir o app
+* se a conexão expirou, mostra o alerta e volta para a tela de login
+* uma falha de Wi-Fi não desconecta a conta só por causa da rede
+
 ## [0.5.0](https://github.com/thinkzhou/LunarNX/compare/v0.3.3...v0.5.0) (2026-11-29)
 
 

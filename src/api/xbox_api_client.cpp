@@ -305,6 +305,8 @@ std::vector<XboxConsole> XboxApiClient::getConsoles(HttpClient::CancelCallback c
     gssv_headers["Authorization"] = "Bearer " + gssv_token_;
 
     auto gssv_resp = http_.get(gssv_url, gssv_headers, cancel);
+    last_status_code_ = gssv_resp.status_code;
+    last_network_error_ = gssv_resp.network_error;
     traceXboxResponse("get-consoles", gssv_url, gssv_resp);
     if (gssv_resp.status_code == 200) {
         auto consoles = parseGssvConsoleList(gssv_resp.body, &last_error_);
@@ -341,6 +343,8 @@ std::vector<XboxConsole> XboxApiClient::getConsoles(HttpClient::CancelCallback c
     headers["x-xbl-client-version"] = "39.39.22001.0";
 
     auto resp = http_.get(url, headers, cancel);
+    last_status_code_ = resp.status_code;
+    last_network_error_ = resp.network_error;
     traceXboxResponse("get-consoles", url, resp);
 
     if (resp.status_code != 200) {

@@ -2,6 +2,7 @@
 
 #include "../common.h"
 #include "../api/http_client.h"
+#include "saved_session_policy.h"
 #include "token_store.h"
 #include <string>
 #include <functional>
@@ -60,6 +61,10 @@ public:
     bool isAuthenticated() const;
     bool hasSavedCredentials() const;
     bool refreshTokensIfNeeded(CancelCallback cancel = {});
+    AuthFailureKind getLastFailureKind() const { return last_failure_kind_; }
+    void setPersistCallback(std::function<void()> callback) {
+        persist_callback_ = std::move(callback);
+    }
     std::string getGssvToken() const;
     StreamingToken getHomeStreamingToken() const;
     StreamingToken getCloudStreamingToken() const;
@@ -93,6 +98,9 @@ private:
     void setState(AuthState state, const std::string& info = "");
     void clearInMemoryTokens();
     bool hasUsableStreamingTokens() const;
+    void noteHttpFailure(const api::HttpResponse& response);
+    void noteLocalFailure();
+    void persistTokens();
 
     // Token chain steps
     bool stepGetStreamingTokens(CancelCallback cancel = {});
@@ -106,7 +114,9 @@ private:
     api::HttpClient& http_;
     TokenStore tokens_;
     StateCallback state_callback_;
+    std::function<void()> persist_callback_;
     AuthState state_ = AuthState::Idle;
+    AuthFailureKind last_failure_kind_ = AuthFailureKind::None;
 
     // MSAL device code state
     std::string device_code_;

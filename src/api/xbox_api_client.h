@@ -126,6 +126,8 @@ public:
     GssvSessionKind getSessionKind() const { return session_kind_; }
     std::string getSessionId() const { return session_id_; }
     std::string getLastError() const { return last_error_; }
+    int getLastStatusCode() const { return last_status_code_; }
+    bool lastNetworkError() const { return last_network_error_; }
 
     // Update tokens after refresh
     void updateTokens(const std::string& web_token, const std::string& gssv_token) {
@@ -153,6 +155,8 @@ private:
     GssvSessionKind session_kind_ = GssvSessionKind::Home;
     std::string session_id_;
     std::string last_error_;
+    int last_status_code_ = 0;
+    bool last_network_error_ = false;
 };
 
 } // namespace lunar::api

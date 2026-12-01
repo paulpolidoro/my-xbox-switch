@@ -31,6 +31,8 @@ private:
     std::shared_ptr<std::atomic<bool>> auth_request_done_ = std::make_shared<std::atomic<bool>>(true);
     std::shared_ptr<std::atomic<uint32_t>> auth_request_generation_ = std::make_shared<std::atomic<uint32_t>>(0);
     bool saved_session_resume_attempted_ = false;
+    std::shared_ptr<std::atomic<bool>> session_check_running_ =
+        std::make_shared<std::atomic<bool>>(false);
     brls::Button* start_btn_ = nullptr;
     brls::Button* cancel_btn_ = nullptr;
     QrCodeView* qr_view_ = nullptr;
@@ -45,6 +47,8 @@ private:
     std::shared_ptr<app::StreamController> controller();
     void resetSignedOutUi();
     bool resumeSavedSessionIfPresent();
+    void finishSavedSessionCheck(auth::SavedSessionCheck status);
+    void showExpiredSessionLogin();
     void beginAuthRequest();
     void startPollingThread();
 };

@@ -117,6 +117,29 @@ void AuthManager::setState(AuthState state, const std::string& info) {
     if (state_callback_) state_callback_(state, info);
 }
 
+void AuthManager::noteHttpFailure(const api::HttpResponse& response) {
+    if (response.network_error || response.status_code == 0) {
+        last_failure_kind_ = AuthFailureKind::Network;
+        return;
+    }
+    if (response.status_code == 400 || response.status_code == 401 ||
+        response.status_code == 403) {
+        last_failure_kind_ = AuthFailureKind::Rejected;
+        return;
+    }
+    last_failure_kind_ = AuthFailureKind::Unavailable;
+}
+
+void AuthManager::noteLocalFailure() {
+    if (last_failure_kind_ == AuthFailureKind::None) {
+        last_failure_kind_ = AuthFailureKind::Unavailable;
+    }
+}
+
+void AuthManager::persistTokens() {
+    if (persist_callback_) persist_callback_();
+}
+
 // =============================================================================
 // Start MSAL Device Code Flow
 // =============================================================================
@@ -341,7 +364,8 @@ bool AuthManager::stepGetStreamingTokens(CancelCallback cancel) {
 
     if (is_cancelled(cancel)) return false;
 
-    if (resp.status_code != 200) {
+        if (resp.status_code != 200) {
+        noteHttpFailure(resp);
         last_error_ = resp.network_error
             ? "Network error while getting Xbox user token. Check WiFi and try again."
             : "Xbox user token request failed. HTTP " + std::to_string(resp.status_code) + ".";
@@ -355,7 +379,8 @@ bool AuthManager::stepGetStreamingTokens(CancelCallback cancel) {
     }
 
     cJSON* rps_root = cJSON_Parse(resp.body.c_str());
-    if (!rps_root) {
+        if (!rps_root) {
+        noteLocalFailure();
         last_error_ = "Failed to parse Xbox user token response.";
         lunar::diagnosticLog("auth", "RPS auth response parse failed");
         return false;
@@ -401,6 +426,7 @@ bool AuthManager::stepGetStreamingTokens(CancelCallback cancel) {
         if (is_cancelled(cancel)) return false;
 
         if (resp.status_code != 200) {
+            noteHttpFailure(resp);
             last_error_ = resp.network_error
                 ? "Network error while authorizing Xbox streaming. Check WiFi and try again."
                 : describeXstsFailure(resp.status_code, resp.body);
@@ -415,6 +441,7 @@ bool AuthManager::stepGetStreamingTokens(CancelCallback cancel) {
 
         cJSON* xsts_root = cJSON_Parse(resp.body.c_str());
         if (!xsts_root) {
+            noteLocalFailure();
             last_error_ = "Failed to parse Xbox streaming authorization response.";
             lunar::diagnosticLog("auth", "XSTS GSSV response parse failed");
             return false;
@@ -422,6 +449,7 @@ bool AuthManager::stepGetStreamingTokens(CancelCallback cancel) {
 
         cJSON* xt = cJSON_GetObjectItem(xsts_root, "Token");
         if (!xt || !cJSON_IsString(xt)) {
+            noteLocalFailure();
             last_error_ = "Xbox streaming authorization response was missing a token.";
             fprintf(stderr, "[auth] XSTS GSSV: Token not found in response\n");
             lunar::diagnosticLog("auth", "XSTS GSSV response missing token");
@@ -489,11 +517,13 @@ bool AuthManager::stepGetStreamingTokens(CancelCallback cancel) {
                 cJSON_Delete(wroot);
             }
         } else {
+            noteHttpFailure(resp);
             log_auth_failure_body("XSTS web", resp.status_code, resp.body);
         }
     }
 
     if (web_token_.empty() || user_hash_.empty()) {
+        noteLocalFailure();
         last_error_ = "Xbox web authorization did not return account details.";
         fprintf(stderr, "[auth] Web token/user hash missing after XSTS authorization\n");
         lunar::diagnosticLog("auth", "Web token/user hash missing after XSTS authorization");
@@ -608,6 +638,7 @@ bool AuthManager::fetchStreamToken(const std::string& xsts_token,
 
     if (resp.status_code != 200) {
         if (required) {
+            noteHttpFailure(resp);
             last_error_ = resp.network_error
                 ? "Network error while getting Xbox streaming token. Check WiFi and try again."
                 : "Xbox streaming token request failed. HTTP " + std::to_string(resp.status_code) + ".";
@@ -650,6 +681,7 @@ bool AuthManager::fetchStreamToken(const std::string& xsts_token,
     cJSON* groot = cJSON_Parse(resp.body.c_str());
     if (!groot) {
         if (required) {
+            noteLocalFailure();
             last_error_ = "Failed to parse Xbox streaming token response.";
             lunar::diagnosticLog("auth", "GSSV token response parse failed offering=%s",
                                  offering_id.c_str());
@@ -660,6 +692,7 @@ bool AuthManager::fetchStreamToken(const std::string& xsts_token,
     cJSON* gs = cJSON_GetObjectItem(groot, "gsToken");
     if (!gs || !cJSON_IsString(gs) || !gs->valuestring) {
         if (required) {
+            noteLocalFailure();
             last_error_ = "Xbox streaming token response was missing gsToken.";
             fprintf(stderr, "[auth] GSSV(%s): gsToken not found in response\n", offering_id.c_str());
             lunar::diagnosticLog("auth", "GSSV token response missing gsToken offering=%s",
@@ -730,9 +763,11 @@ bool AuthManager::refreshTokensIfNeeded(CancelCallback cancel) {
     auto now = std::chrono::steady_clock::now();
     if (last_refresh_attempt_.time_since_epoch().count() != 0 &&
         now - last_refresh_attempt_ < std::chrono::minutes(1)) {
+        last_failure_kind_ = AuthFailureKind::Unavailable;
         return false;
     }
     last_refresh_attempt_ = now;
+    last_failure_kind_ = AuthFailureKind::None;
 
     std::ostringstream body;
     body << "grant_type=refresh_token"
@@ -753,6 +788,7 @@ bool AuthManager::refreshTokensIfNeeded(CancelCallback cancel) {
     }
 
     if (resp.status_code != 200) {
+        noteHttpFailure(resp);
         last_error_ = resp.network_error
             ? "Network error while refreshing sign-in. Check WiFi and try again."
             : "Saved sign-in refresh failed. HTTP " + std::to_string(resp.status_code) + ".";
@@ -766,6 +802,7 @@ bool AuthManager::refreshTokensIfNeeded(CancelCallback cancel) {
 
     cJSON* root = cJSON_Parse(resp.body.c_str());
     if (!root) {
+        noteLocalFailure();
         last_error_ = "Failed to parse saved sign-in refresh response.";
         lunar::diagnosticLog("auth", "Token refresh response parse failed");
         return false;
@@ -783,12 +820,17 @@ bool AuthManager::refreshTokensIfNeeded(CancelCallback cancel) {
     cJSON_Delete(root);
 
     if (msal_access_token_.empty()) {
+        noteLocalFailure();
         last_error_ = "Saved sign-in refresh did not return an access token.";
         lunar::diagnosticLog("auth", "Token refresh response missing access token");
         return false;
     }
 
     tokens_.setUserToken(msal_access_token_, msal_refresh_token_, "", expires_in);
+    // Microsoft rotates the refresh token before Xbox derivation. Keep the new
+    // token even if a later Xbox call fails, so the next launch does not reuse
+    // a refresh token Microsoft already replaced.
+    persistTokens();
 
     // Re-derive Xbox streaming tokens with the new MSAL token
     if (!stepGetStreamingTokens(cancel)) {
@@ -808,6 +850,8 @@ bool AuthManager::refreshTokensIfNeeded(CancelCallback cancel) {
                          cloud_token_.valid() ? "yes" : "no",
                          cloud_token_.base_uri.c_str());
     last_error_.clear();
+    last_failure_kind_ = AuthFailureKind::None;
+    persistTokens();
     return true;
 }
 
@@ -869,6 +913,7 @@ bool AuthManager::refreshStreamingTokens(bool force, CancelCallback cancel) {
         // availability check.  Do not report success just because an older
         // token is still cached; callers use this result before retrying an
         // authenticated request.
+        if (force) last_failure_kind_ = AuthFailureKind::Rejected;
         return !force && hasUsableStreamingTokens();
     }
     if (force) {
@@ -876,7 +921,6 @@ bool AuthManager::refreshStreamingTokens(bool force, CancelCallback cancel) {
         // valid, an expired MSAL token causes MsaVeto / UserNeedsToSignInAgainWithMSA.
         last_refresh_attempt_ = {};
         tokens_.data().expires_at_ms = 1; // force shouldRefreshTokens() true
-        cloud_token_ = {};
     }
     const bool refreshed = refreshTokensIfNeeded(cancel);
     if (force) {

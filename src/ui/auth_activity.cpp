@@ -3,6 +3,7 @@
 #include "../api/http_client.h"
 #include "../common.h"
 #include "../diagnostics.h"
+#include "../platform/network_worker.h"
 #include <cJSON.h>
 #include "../ui/main_activity.h"
 #include "stream_settings_activity.h"
@@ -449,23 +450,93 @@ bool AuthActivity::resumeSavedSessionIfPresent() {
         return false;
     }
 
-    lunar::diagnosticLog("auth-ui", "Saved sign-in session loaded");
+    lunar::diagnosticLog("auth-ui", "Saved sign-in session loaded; verifying");
+    session_check_running_->store(true);
     if (start_btn_) start_btn_->setState(brls::ButtonState::DISABLED);
     if (cancel_btn_) cancel_btn_->setState(brls::ButtonState::DISABLED);
     if (code_label_) code_label_->setText("--------");
     if (url_label_) url_label_->setText(brls::getStr("lunarnx/auth/saved_sign_in"));
     if (qr_view_) qr_view_->clearQrCode();
     if (status_label_) {
-        status_label_->setText(brls::getStr("lunarnx/auth/signed_in_opening"));
+        status_label_->setText(brls::getStr("lunarnx/auth/checking_session"));
     }
 
     auto alive = alive_;
-    brls::sync([alive, ctrl]() {
-        if (!alive->load()) return;
-        ctrl->loadConsoleCache();
-        openXboxHome(ctrl);
-    });
+    auto running = session_check_running_;
+    const bool started = lunar::platform::startNetworkWorker(
+        "validate-signin", [this, alive, running, ctrl]() {
+            const auth::SavedSessionCheck status = ctrl->validateSavedSignIn([alive]() {
+                return !alive->load() ||
+                    lunar::platform::networkWorkersShuttingDown();
+            });
+            if (status == auth::SavedSessionCheck::Expired &&
+                alive->load() &&
+                !lunar::platform::networkWorkersShuttingDown()) {
+                ctrl->discardSavedSignIn();
+            }
+            if (!alive->load() || lunar::platform::networkWorkersShuttingDown()) {
+                running->store(false);
+                return;
+            }
+            brls::sync([this, alive, status]() {
+                if (!alive->load()) return;
+                finishSavedSessionCheck(status);
+            });
+        });
+    if (!started) {
+        session_check_running_->store(false);
+        lunar::diagnosticLog("auth-ui", "Saved sign-in check could not start");
+        saved_session_resume_attempted_ = false;
+        resetSignedOutUi();
+        if (status_label_) {
+            status_label_->setText(brls::getStr("lunarnx/auth/session_check_offline"));
+        }
+    }
     return true;
+}
+
+void AuthActivity::finishSavedSessionCheck(auth::SavedSessionCheck status) {
+    session_check_running_->store(false);
+    auto ctrl = controller();
+    const bool open_with_cached_session =
+        status == auth::SavedSessionCheck::Offline && ctrl->hasStreamingSession();
+    if (status == auth::SavedSessionCheck::Connected || open_with_cached_session) {
+        if (status_label_) {
+            status_label_->setText(brls::getStr(
+                status == auth::SavedSessionCheck::Connected
+                    ? "lunarnx/auth/signed_in_opening"
+                    : "lunarnx/auth/session_check_offline"));
+        }
+        if (ctrl->getConsoles().empty()) ctrl->loadConsoleCache();
+        lunar::diagnosticLog("auth-ui", "Saved sign-in check=%s; opening home",
+                             status == auth::SavedSessionCheck::Connected
+                                 ? "connected" : "offline");
+        openXboxHome(ctrl);
+        return;
+    }
+    if (status == auth::SavedSessionCheck::Expired) {
+        lunar::diagnosticLog("auth-ui", "Saved sign-in expired; returning to login");
+        showExpiredSessionLogin();
+        return;
+    }
+    saved_session_resume_attempted_ = false;
+    resetSignedOutUi();
+    if (status_label_) {
+        status_label_->setText(brls::getStr("lunarnx/auth/session_check_offline"));
+    }
+    lunar::diagnosticLog("auth-ui", "Saved sign-in check offline");
+}
+
+void AuthActivity::showExpiredSessionLogin() {
+    resetSignedOutUi();
+    if (status_label_) {
+        status_label_->setText(brls::getStr("lunarnx/auth/session_expired_message"));
+    }
+    auto* dialog = new brls::Dialog(brls::getStr("lunarnx/auth/session_expired_message"));
+    dialog->addButton(brls::getStr("lunarnx/auth/start_sign_in"), [this]() {
+        beginAuthRequest();
+    });
+    dialog->open();
 }
 
 void AuthActivity::beginAuthRequest() {
@@ -698,6 +769,7 @@ void AuthActivity::startPollingThread() {
 
 void AuthActivity::onResume() {
     alive_->store(true);
+    if (session_check_running_->load()) return;
     resetSignedOutUi();
 }
 

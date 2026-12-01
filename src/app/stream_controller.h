@@ -38,6 +38,12 @@ public:
     bool isMockMode() const { return mock_mode_.load(); }
     bool loadTokens(const std::string& path);
     bool saveTokens(const std::string& path);
+    // Live check of a saved Microsoft session. Connected means Xbox accepted
+    // the streaming token. Expired means the saved login was rejected.
+    // Offline means the network check could not finish.
+    auth::SavedSessionCheck validateSavedSignIn(CancelCallback cancel = {});
+    void discardSavedSignIn();
+    bool hasStreamingSession() const;
     void signOut();
     std::string getAuthError() const;
     std::string getGamertag() const;

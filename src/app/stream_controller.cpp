@@ -60,6 +60,12 @@ api::HttpClient& StreamController::http() {
 auth::AuthManager& StreamController::auth() {
     if (!auth_) {
         auth_ = std::make_unique<auth::AuthManager>(http());
+        auth_->setPersistCallback([this]() {
+            if (!auth_->saveTokens(lunar::get_token_path())) {
+                lunar::diagnosticLog("stream-controller",
+                                     "Failed to persist refreshed Microsoft tokens");
+            }
+        });
     }
     return *auth_;
 }
@@ -202,6 +208,122 @@ bool StreamController::hasCredentials() const {
 
 bool StreamController::loadTokens(const std::string& path) {
     return auth().loadTokens(path);
+}
+
+namespace {
+
+const char* savedSessionCheckName(auth::SavedSessionCheck check) {
+    switch (check) {
+        case auth::SavedSessionCheck::Connected: return "connected";
+        case auth::SavedSessionCheck::Expired: return "expired";
+        case auth::SavedSessionCheck::Offline: return "offline";
+    }
+    return "unknown";
+}
+
+} // namespace
+
+auth::SavedSessionCheck StreamController::validateSavedSignIn(CancelCallback cancel) {
+    std::lock_guard<std::mutex> auth_lock(auth_operation_mutex_);
+    auto stop = [this, cancel]() {
+        return signing_out_.load() ||
+            lunar::platform::networkWorkersShuttingDown() ||
+            (cancel && cancel());
+    };
+    if (mock_mode_.load()) return auth::SavedSessionCheck::Connected;
+    if (stop()) return auth::SavedSessionCheck::Offline;
+
+    auto& auth_ref = auth();
+    if (!auth_ref.hasSavedCredentials()) {
+        lunar::diagnosticLog("stream-controller", "Saved sign-in check expired: no credentials");
+        return auth::SavedSessionCheck::Expired;
+    }
+
+    auto remember_consoles = [this](std::vector<api::XboxConsole> consoles) {
+        const bool found = !consoles.empty();
+        {
+            std::lock_guard<std::mutex> lock(stream_lifecycle_mutex_);
+            consoles_ = std::move(consoles);
+            last_console_error_.clear();
+        }
+        if (found) {
+            saveConsoleCache();
+        } else {
+            std::remove(lunar::get_xbox_console_cache_path());
+        }
+    };
+
+    auto probe_consoles = [&]() -> auth::ServiceProbe {
+        if (stop()) return auth::ServiceProbe::Offline;
+        auto api = makeApiClient(SessionType::Home);
+        if (!api) return auth::ServiceProbe::Unauthorized;
+        auto consoles = api->getConsoles(stop);
+        if (stop()) return auth::ServiceProbe::Offline;
+        const auth::ServiceProbe result = auth::classifyServiceProbe(
+            api->getLastStatusCode(), api->lastNetworkError());
+        lunar::diagnosticLog("stream-controller",
+                             "Saved sign-in probe status=%d network=%s",
+                             api->getLastStatusCode(),
+                             api->lastNetworkError() ? "true" : "false");
+        if (result == auth::ServiceProbe::Accepted) {
+            remember_consoles(std::move(consoles));
+        }
+        return result;
+    };
+
+    auth::StartupSessionInput input;
+    input.refresh_succeeded = auth_ref.refreshTokensIfNeeded(stop);
+    if (stop()) return auth::SavedSessionCheck::Offline;
+    input.refresh_failure = auth_ref.getLastFailureKind();
+    input.has_streaming_tokens = auth_ref.isAuthenticated();
+    if (!input.refresh_succeeded &&
+        (input.refresh_failure == auth::AuthFailureKind::Rejected ||
+         !input.has_streaming_tokens)) {
+        const auth::SavedSessionCheck result = auth::classifyStartupSession(input);
+        lunar::diagnosticLog("stream-controller",
+                             "Saved sign-in check=%s before probe",
+                             savedSessionCheckName(result));
+        return result;
+    }
+
+    input.probe = probe_consoles();
+    if (stop()) return auth::SavedSessionCheck::Offline;
+    if (input.probe != auth::ServiceProbe::Unauthorized) {
+        const auth::SavedSessionCheck result = auth::classifyStartupSession(input);
+        lunar::diagnosticLog("stream-controller", "Saved sign-in check=%s",
+                             savedSessionCheckName(result));
+        return result;
+    }
+
+    input.retried = true;
+    input.retry_succeeded = auth_ref.refreshStreamingTokens(true, stop);
+    if (stop()) return auth::SavedSessionCheck::Offline;
+    input.retry_failure = auth_ref.getLastFailureKind();
+    if (input.retry_succeeded) {
+        input.retry_probe = probe_consoles();
+        if (stop()) return auth::SavedSessionCheck::Offline;
+    }
+    const auth::SavedSessionCheck result = auth::classifyStartupSession(input);
+    lunar::diagnosticLog("stream-controller", "Saved sign-in check=%s after refresh",
+                         savedSessionCheckName(result));
+    return result;
+}
+
+void StreamController::discardSavedSignIn() {
+    std::lock_guard<std::mutex> auth_lock(auth_operation_mutex_);
+    if (auth_) auth_->clearTokens();
+    {
+        std::lock_guard<std::mutex> lock(stream_lifecycle_mutex_);
+        consoles_.clear();
+        last_console_error_.clear();
+    }
+    std::remove(lunar::get_token_path());
+    std::remove(lunar::get_xbox_console_cache_path());
+    lunar::diagnosticLog("stream-controller", "Discarded expired saved sign-in");
+}
+
+bool StreamController::hasStreamingSession() const {
+    return auth_ && auth_->isAuthenticated();
 }
 
 bool StreamController::saveTokens(const std::string& path) {
