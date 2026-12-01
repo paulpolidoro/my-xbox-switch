@@ -1,5 +1,6 @@
 #include "button_mapping.h"
 #include "../common.h"
+#include "../common/atomic_file.h"
 #include <cJSON.h>
 #include <borealis/core/application.hpp>
 #include <borealis/core/platform.hpp>
@@ -58,9 +59,7 @@ cJSON* readConfig() {
 bool writeConfig(cJSON* root) {
     char* text = cJSON_Print(root);
     if (!text) return false;
-    FILE* file = std::fopen(lunar::get_config_path(), "wb");
-    const bool ok = file && std::fwrite(text, 1, std::strlen(text), file) == std::strlen(text);
-    if (file) std::fclose(file);
+    const bool ok = lunar::writeFileAtomically(lunar::get_config_path(), text);
     cJSON_free(text);
     return ok;
 }
@@ -114,7 +113,8 @@ const char* remoteButtonConfigKey(RemoteButton button) {
     return keys[static_cast<size_t>(button)];
 }
 
-ButtonMapping loadButtonMapping(ButtonMappingProfile profile) {
+static ButtonMapping readButtonMapping(ButtonMappingProfile profile,
+                                       bool apply_face_swap) {
     ButtonMapping mapping = defaultButtonMapping(profile);
     cJSON* root = readConfig();
     const cJSON* object = cJSON_GetObjectItemCaseSensitive(
@@ -134,7 +134,7 @@ ButtonMapping loadButtonMapping(ButtonMappingProfile profile) {
         }
     }
     const cJSON* swap_faces = cJSON_GetObjectItemCaseSensitive(root, "swap_face_buttons");
-    if (cJSON_IsTrue(swap_faces)) {
+    if (apply_face_swap && cJSON_IsTrue(swap_faces)) {
         std::swap(mapping[static_cast<size_t>(RemoteButton::A)],
                   mapping[static_cast<size_t>(RemoteButton::B)]);
         std::swap(mapping[static_cast<size_t>(RemoteButton::X)],
@@ -142,6 +142,14 @@ ButtonMapping loadButtonMapping(ButtonMappingProfile profile) {
     }
     cJSON_Delete(root);
     return mapping;
+}
+
+ButtonMapping loadSavedButtonMapping(ButtonMappingProfile profile) {
+    return readButtonMapping(profile, false);
+}
+
+ButtonMapping loadButtonMapping(ButtonMappingProfile profile) {
+    return readButtonMapping(profile, true);
 }
 
 bool saveButtonMapping(ButtonMappingProfile profile, const ButtonMapping& mapping) {

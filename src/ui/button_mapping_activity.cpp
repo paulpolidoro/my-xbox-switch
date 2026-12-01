@@ -63,7 +63,7 @@ private:
 } // namespace
 
 ButtonMappingActivity::ButtonMappingActivity(input::ButtonMappingProfile profile)
-    : mapping_(input::loadButtonMapping(profile)), profile_(profile) {
+    : mapping_(input::loadSavedButtonMapping(profile)), profile_(profile) {
     input::acquireCaptureButtonInput();
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
     padInitializeDefault(&capture_pad_);

@@ -42,7 +42,10 @@ using ButtonMapping = std::array<uint64_t, kRemoteButtonCount>;
 constexpr uint64_t kButtonMappingCapture = uint64_t{1} << 48;
 
 ButtonMapping defaultButtonMapping(ButtonMappingProfile profile);
+// Stream input: the saved mapping with the A/B and X/Y swap setting applied.
 ButtonMapping loadButtonMapping(ButtonMappingProfile profile);
+// Mapping editor: exactly what is saved, so saving it back never bakes in the swap.
+ButtonMapping loadSavedButtonMapping(ButtonMappingProfile profile);
 bool saveButtonMapping(ButtonMappingProfile profile, const ButtonMapping& mapping);
 const char* remoteButtonConfigKey(RemoteButton button);
 std::string formatHidButtonMask(uint64_t mask);

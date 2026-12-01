@@ -67,11 +67,11 @@
  "auth": {
   "back_action": "Voltar",
   "tagline": "Seu Xbox.\nNo Switch.",
-  "intro": "Jogue no seu console em casa ou pelo Xbox Cloud Gaming, com uma interface feita para o controle do Switch.",
+  "intro": "Jogue no seu Xbox de casa pelo Switch, com uma interface feita para o controle.",
   "feature_remote_title": "Jogo remoto",
   "feature_remote_detail": "Ligue seu Xbox e continue os jogos instalados.",
-  "feature_cloud_title": "Biblioteca xCloud",
-  "feature_cloud_detail": "Veja jogos recentes, novidades e busque títulos na nuvem.",
+  "feature_controls_title": "Botão Xbox no Home",
+  "feature_controls_detail": "Toque no Home para o botão Xbox. Segure para abrir o menu do Switch.",
   "feature_switch_title": "Feito para o Switch",
   "feature_switch_detail": "Textos legíveis, foco claro e transmissão leve.",
   "privacy": "Seus tokens da Microsoft ficam só nos dados locais do Meu Xbox.",
@@ -112,7 +112,7 @@
   "sign_out_action": "Sair da conta",
   "sign_out_again": "Pressione B de novo para sair da conta",
   "switch_to_xcloud": "Vá para o xCloud para buscar jogos.",
-  "mock_ready": "Modo de teste pronto. Escolha Xbox ou xCloud.",
+  "mock_ready": "Modo de teste pronto. Escolha um Xbox.",
   "press_find_xbox": "Selecione Encontrar meu Xbox para buscar seu console.",
   "sign_in_then_xbox": "Entre na conta e depois busque seu Xbox.",
   "settings_ready": "Configurações prontas para a próxima transmissão: {0}p, {1}",
@@ -135,8 +135,8 @@
   "connecting_to": "Conectando a {0}...",
   "streaming_title": "Transmitindo {0}",
   "startup_cancelled": "Início da transmissão cancelado",
-  "console_connection_failed": "Falha na conexão. O {0} está ligado?\nPressione Conectar para tentar de novo.",
-  "console_retry_detail": "{0}\nPressione Conectar para tentar de novo.",
+  "console_connection_failed": "Falha na conexão. O {0} está ligado?\nSelecione o console para tentar de novo.",
+  "console_retry_detail": "{0}\nSelecione o console para tentar de novo.",
   "no_consoles": "Nenhum Xbox encontrado.\nDeixe o console ligado, com internet e vinculado\nà sua conta. Depois selecione Encontrar meu Xbox.",
   "consoles_found": "{0} console(s) encontrado(s). Escolha um para jogar.",
   "xbox_console": "Console Xbox",
@@ -266,7 +266,7 @@
  "button_mapping": {
   "xbox_title": "Mapeamento de botões do Xbox",
   "ps_title": "Mapeamento de botões do PlayStation",
-  "detail": "Escolha uma função remota e pressione um botão ou combinação do Switch. O mapeamento vale só para a plataforma selecionada. - + continua reservado para desconectar com segurança.",
+  "detail": "Escolha uma função remota e pressione um botão ou combinação do Switch. - + continua reservado para desconectar com segurança.",
   "capture_title": "Pressione um botão ou combinação do Switch",
   "capture_hint": "Solte os botões para salvar",
   "wait_release": "Solte todos os botões...",
@@ -338,8 +338,8 @@
  "stream": {
   "live": "●  AO VIVO",
   "details_stop": "Deslize da direita: Menu   - + Parar",
-  "stop_action_plus": "Parar transmissão (Plus)",
-  "stop_action_minus": "Parar transmissão (Minus)",
+  "stop_action_plus": "Parar transmissão (+)",
+  "stop_action_minus": "Parar transmissão (−)",
   "stop_title": "PARAR TRANSMISSÃO",
   "stop_confirm": "Pressione - + de novo para parar",
   "stop_cancel_hint": "(espere 3s para cancelar)",
@@ -362,7 +362,7 @@
   "resumed": "Transmissão retomada",
   "resume_failed": "A transmissão caiu. A reconexão falhou.",
   "menu_disconnect": "Desconectar",
-  "menu_disconnect_confirm": "Toque de novo para desconectar"
+  "menu_disconnect_confirm": "Pressione de novo para desconectar"
  },
  "perf": {
   "title": "DESEMPENHO",

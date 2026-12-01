@@ -67,11 +67,11 @@
  "auth": {
   "back_action": "Back",
   "tagline": "Your Xbox.\nAnywhere.",
-  "intro": "Remote Play from your own console or browse Xbox Cloud Gaming from one controller-first Switch app.",
+  "intro": "Play your home Xbox on the Switch with a controller-first interface.",
   "feature_remote_title": "Remote Play",
   "feature_remote_detail": "Wake a registered Xbox and play installed games.",
-  "feature_cloud_title": "xCloud library",
-  "feature_cloud_detail": "Browse recent, new, and searchable cloud titles.",
+  "feature_controls_title": "Xbox button on Home",
+  "feature_controls_detail": "Tap Home for the Xbox button. Hold it for the Switch menu.",
   "feature_switch_title": "Built for Switch",
   "feature_switch_detail": "Readable focus states and lightweight streaming UI.",
   "privacy": "Your Microsoft tokens stay in Meu Xbox local application data.",
@@ -112,7 +112,7 @@
   "sign_out_action": "Sign out",
   "sign_out_again": "Press B again to sign out",
   "switch_to_xcloud": "Switch to xCloud to search titles.",
-  "mock_ready": "Mock mode ready. Choose Xbox or xCloud.",
+  "mock_ready": "Mock mode ready. Choose an Xbox.",
   "press_find_xbox": "Press Find My Xbox to search your account.",
   "sign_in_then_xbox": "Sign in first, then search for your Xbox.",
   "settings_ready": "Settings ready for the next stream: {0}p, {1}",
@@ -135,8 +135,8 @@
   "connecting_to": "Connecting to {0}...",
   "streaming_title": "Streaming {0}",
   "startup_cancelled": "Stream startup cancelled",
-  "console_connection_failed": "Connection failed. Is {0} online?\nPress Connect to retry.",
-  "console_retry_detail": "{0}\nPress Connect to retry.",
+  "console_connection_failed": "Connection failed. Is {0} online?\nSelect the console to retry.",
+  "console_retry_detail": "{0}\nSelect the console to retry.",
   "no_consoles": "No Xbox consoles found.\nMake sure your Xbox is turned on, connected\nto the internet, and registered to your account.\nThen press Find My Xbox to search again.",
   "consoles_found": "{0} console(s) found. Choose one to begin Remote Play.",
   "xbox_console": "Xbox console",
@@ -266,7 +266,7 @@
  "button_mapping": {
   "xbox_title": "Xbox button mapping",
   "ps_title": "PlayStation button mapping",
-  "detail": "Choose a remote function, then press one Switch button or a button combination. This mapping only affects streams for the selected platform. Minus + Plus remains reserved for Meu Xbox safe disconnect shortcut.",
+  "detail": "Choose a remote function, then press one Switch button or a button combination. Minus + Plus remains reserved for the Meu Xbox safe disconnect shortcut.",
   "capture_title": "Press a Switch button or combination",
   "capture_hint": "Release the buttons to save",
   "wait_release": "Release all buttons...",
@@ -338,8 +338,8 @@
  "stream": {
   "live": "●  LIVE",
   "details_stop": "Swipe from right: Menu   - + Stop",
-  "stop_action_plus": "Stop Stream Combo Plus",
-  "stop_action_minus": "Stop Stream Combo Minus",
+  "stop_action_plus": "Stop Stream Combo +",
+  "stop_action_minus": "Stop Stream Combo −",
   "stop_title": "STOP STREAMING",
   "stop_confirm": "Press - + again to stop streaming",
   "stop_cancel_hint": "(wait 3s to cancel)",
@@ -362,7 +362,7 @@
   "resumed": "Stream resumed",
   "resume_failed": "Stream disconnected. Reconnect failed.",
   "menu_disconnect": "Disconnect stream",
-  "menu_disconnect_confirm": "Tap again to disconnect"
+  "menu_disconnect_confirm": "Press again to disconnect"
  },
  "perf": {
   "title": "STREAM PERFORMANCE",

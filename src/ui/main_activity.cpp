@@ -78,7 +78,7 @@ brls::View* MainActivity::createContentView() {
 
     auto* workspace = new brls::Box(brls::Axis::ROW);
     workspace->setBackgroundColor(p.background);
-    workspace->registerAction(brls::getStr("lunarnx/common/back"),
+    workspace->registerAction(brls::getStr("lunarnx/common/exit"),
         brls::ControllerButton::BUTTON_B,
         [](brls::View*) -> bool {
             brls::Application::quit();
@@ -200,6 +200,8 @@ brls::View* MainActivity::createContentView() {
 }
 
 void MainActivity::onResume() {
+    // The in-stream menu edits config.json without a completion callback.
+    applyStreamSettings(loadStreamSettings());
     installStateCallback();
 }
 
@@ -216,23 +218,10 @@ void MainActivity::installStateCallback() {
 }
 
 void MainActivity::openStreamSettings() {
-    StreamSettingsSnapshot snapshot;
-    snapshot.width = stream_width_;
-    snapshot.height = stream_height_;
-    snapshot.bitrate_kbps = stream_bitrate_kbps_;
-    snapshot.preferred_xbox_ip = preferred_xbox_ip_;
-    snapshot.swap_face_buttons = loadStreamSettings().swap_face_buttons;
-    snapshot.preferred_game_language = preferred_game_language_;
-    snapshot.video_backend = video_backend_;
-    snapshot.post_process_mode = post_process_mode_;
-    snapshot.dithering_enabled = dithering_enabled_;
-    snapshot.vibration_enabled = vibration_enabled_;
-    snapshot.rumble_strength_percent = rumble_strength_percent_;
-
     auto alive = alive_;
     brls::Application::pushActivity(
         new StreamSettingsActivity(
-            ctrl_, snapshot,
+            ctrl_, loadStreamSettings(),
             [this, alive](const StreamSettingsSnapshot& updated) {
                 if (!alive->load()) return;
                 applyStreamSettings(updated);
@@ -547,15 +536,21 @@ void MainActivity::resetToAuthActivity() {
     if (signout_running_.exchange(true)) return;
     alive_->store(false);
     if (status_) status_->setText(brls::getStr("lunarnx/main/signing_out"));
+    // Opening another activity before the pop below would make it close the
+    // wrong screen.
+    brls::Application::blockInputs();
 
     auto ctrl = ctrl_;
     bool started = lunar::platform::startNetworkWorker("sign-out", [ctrl]() {
         ctrl->signOut();
         brls::sync([]() {
+            brls::Application::unblockInputs();
             brls::Application::popActivity(brls::TransitionAnimation::NONE);
         });
     });
     if (!started) {
+        brls::Application::unblockInputs();
+        alive_->store(true);
         signout_running_ = false;
         if (status_) {
             status_->setText(brls::getStr("lunarnx/main/sign_out_worker_failed"));

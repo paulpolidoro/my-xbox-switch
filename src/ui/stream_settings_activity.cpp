@@ -4,6 +4,7 @@
 #include "i18n.h"
 #include "ui_style.h"
 #include "../common.h"
+#include "../common/atomic_file.h"
 #include "../diagnostics.h"
 
 #include <cJSON.h>
@@ -145,6 +146,7 @@ cJSON* readConfig() {
     const char* path = lunar::get_config_path();
     cJSON* root = nullptr;
     FILE* input = std::fopen(path, "rb");
+    if (!input) input = std::fopen((std::string(path) + ".bak").c_str(), "rb");
     if (input) {
         if (std::fseek(input, 0, SEEK_END) == 0) {
             long len = std::ftell(input);
@@ -167,14 +169,22 @@ bool writeConfig(cJSON* root) {
     if (!root) return false;
     char* json = cJSON_Print(root);
     if (!json) return false;
-    FILE* output = std::fopen(lunar::get_config_path(), "wb");
-    const bool written = output != nullptr;
-    if (output) {
-        std::fputs(json, output);
-        std::fclose(output);
-    }
+    const bool written = lunar::writeFileAtomically(lunar::get_config_path(), json);
     std::free(json);
     return written;
+}
+
+constexpr int kRumbleStrengths[] = {25, 50, 75, 100};
+
+int rumbleStrengthIndex(int percent) {
+    int closest = 0;
+    for (int i = 1; i < 4; ++i) {
+        if (std::abs(kRumbleStrengths[i] - percent) <
+            std::abs(kRumbleStrengths[closest] - percent)) {
+            closest = i;
+        }
+    }
+    return closest;
 }
 
 const char* videoBackendConfigValue(stream::VideoBackend backend) {
@@ -396,6 +406,30 @@ brls::View* StreamSettingsActivity::createContentView() {
             settings_.bitrate_kbps = kBitrateKbps[selected];
         });
     video_card->addView(bitrate);
+
+    int backend_index = 0;
+    if (settings_.video_backend == stream::VideoBackend::HardwareCopyOut) {
+        backend_index = 1;
+    } else if (settings_.video_backend == stream::VideoBackend::Software) {
+        backend_index = 2;
+    }
+    auto* decoder = new brls::SelectorCell();
+    decoder->init(brls::getStr("lunarnx/settings/decoder"),
+        {brls::getStr("lunarnx/settings/decoder_hardware"),
+         brls::getStr("lunarnx/settings/decoder_copy"),
+         brls::getStr("lunarnx/settings/decoder_software")},
+        backend_index,
+        [this](int selected) {
+            if (selected == 1) {
+                settings_.video_backend = stream::VideoBackend::HardwareCopyOut;
+            } else if (selected == 2) {
+                settings_.video_backend = stream::VideoBackend::Software;
+            } else {
+                settings_.video_backend = stream::VideoBackend::HardwareZeroCopy;
+            }
+            if (ctrl_) ctrl_->setDefaultVideoBackend(settings_.video_backend);
+        });
+    video_card->addView(decoder);
     root->addView(video_card);
 
     root->addView(makeSectionHeader(
@@ -403,6 +437,28 @@ brls::View* StreamSettingsActivity::createContentView() {
         brls::getStr("lunarnx/settings/swap_face_buttons_detail")));
     auto* controller_card = makeUiCard();
     controller_card->setPadding(4, 8, 4, 8);
+    auto* vibration = new brls::BooleanCell();
+    vibration->init(brls::getStr("lunarnx/settings/vibration"),
+        settings_.vibration_enabled,
+        [this](bool enabled) {
+            settings_.vibration_enabled = enabled;
+            if (ctrl_) ctrl_->setRumbleEnabled(enabled);
+        });
+    controller_card->addView(vibration);
+
+    auto* rumble_strength = new brls::SelectorCell();
+    rumble_strength->init(brls::getStr("lunarnx/settings/rumble_strength"),
+        {"25%", "50%", "75%", "100%"},
+        rumbleStrengthIndex(settings_.rumble_strength_percent),
+        [this](int selected) {
+            selected = std::max(0, std::min(selected, 3));
+            settings_.rumble_strength_percent = kRumbleStrengths[selected];
+            if (ctrl_) {
+                ctrl_->setRumbleStrengthPercent(settings_.rumble_strength_percent);
+            }
+        });
+    controller_card->addView(rumble_strength);
+
     auto* swap_faces = new brls::BooleanCell();
     swap_faces->init(brls::getStr("lunarnx/settings/swap_face_buttons"),
         settings_.swap_face_buttons,
