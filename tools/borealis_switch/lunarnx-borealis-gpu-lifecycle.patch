@@ -1,5 +1,5 @@
 diff --git a/library/include/borealis/platforms/switch/switch_video.hpp b/library/include/borealis/platforms/switch/switch_video.hpp
-index 3a342b0..9defb0b 100644
+index 3a342b06..b667adee 100644
 --- a/library/include/borealis/platforms/switch/switch_video.hpp
 +++ b/library/include/borealis/platforms/switch/switch_video.hpp
 @@ -25,6 +25,7 @@ limitations under the License.
@@ -10,16 +10,20 @@ index 3a342b0..9defb0b 100644
  
  typedef Event _LibNXEvent; // "Event" alone clashes with brls::Event
  
-@@ -70,6 +71,8 @@ class SwitchVideoContext : public VideoContext
+@@ -70,6 +71,12 @@ class SwitchVideoContext : public VideoContext
  
      void queueFlush();
  
++    // Block until previously submitted commands finish. View teardown frees
++    // textures immediately, so the last presented frame must be idle first.
++    void waitForIdle();
++
 +    std::recursive_mutex& getGpuMutex();
 +
    private:
      _LibNXEvent defaultDisplayResolutionChangeEvent;
      bool displayResolutionChangeEventReady = true;
-@@ -103,6 +106,7 @@ class SwitchVideoContext : public VideoContext
+@@ -103,6 +110,7 @@ class SwitchVideoContext : public VideoContext
  
      std::optional<nvg::DkRenderer> renderer;
      NVGcontext* nvgContext;
@@ -28,7 +32,7 @@ index 3a342b0..9defb0b 100644
  
  } // namespace brls
 diff --git a/library/lib/platforms/switch/switch_video.cpp b/library/lib/platforms/switch/switch_video.cpp
-index dc87445..5bcc5b9 100644
+index dc874458..2ccccc9c 100644
 --- a/library/lib/platforms/switch/switch_video.cpp
 +++ b/library/lib/platforms/switch/switch_video.cpp
 @@ -214,6 +214,7 @@ void SwitchVideoContext::resetFramebuffer()
@@ -47,10 +51,17 @@ index dc87445..5bcc5b9 100644
  }
  
  void SwitchVideoContext::setSwapInterval(int interval)
-@@ -334,4 +336,9 @@ void SwitchVideoContext::queueFlush()
+@@ -334,4 +336,16 @@ void SwitchVideoContext::queueFlush()
      dkQueueFlush(this->queue);
  }
  
++void SwitchVideoContext::waitForIdle()
++{
++    std::lock_guard<std::recursive_mutex> lock(gpuMutex);
++    if (this->queue)
++        this->queue.waitIdle();
++}
++
 +std::recursive_mutex& SwitchVideoContext::getGpuMutex()
 +{
 +    return gpuMutex;

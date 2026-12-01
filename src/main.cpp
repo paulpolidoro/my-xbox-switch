@@ -1,6 +1,7 @@
 #ifdef __SWITCH__
 #include <switch.h>
 #include <borealis.hpp>
+#include <borealis/platforms/switch/switch_video.hpp>
 #include <cstdlib>
 #include "diagnostics.h"
 #include "app/runtime_context.h"
@@ -84,9 +85,16 @@ int main(int argc, char* argv[]) {
         // Borealis destroys every Activity immediately after this event. Stop
         // raw-view poster work first, then wait for the remaining detached
         // workers so none can enqueue UI work against destroyed platform state.
+        // The last presented frame can still be sampling those textures; freeing
+        // them before the queue is idle faults the GPU and the system reports
+        // that the software closed because an error occurred.
         lunar::persistentEventLog("main", "application worker shutdown begin");
         lunar::ui::PosterLoader::instance().shutdown();
         lunar::platform::shutdownNetworkWorkers();
+        if (auto* video = static_cast<brls::SwitchVideoContext*>(
+                brls::Application::getPlatform()->getVideoContext())) {
+            video->waitForIdle();
+        }
         lunar::persistentEventLog("main", "application worker shutdown complete");
     });
     lunar::diagnosticLog("main", "createWindow done");

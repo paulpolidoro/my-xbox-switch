@@ -306,6 +306,7 @@ void runQueueWorker() {
                 });
                 if (g_shutting_down.load() ||
                     lunar::platform::networkWorkersShuttingDown()) {
+                    unlockJob(job);
                     markWorkerIdle();
                     return;
                 }
@@ -313,6 +314,7 @@ void runQueueWorker() {
                     lunar::diagnosticLog("poster", "download fail seq=%u status=%d",
                                          seq, resp.status_code);
                     if (!runOnUiAndWait([image]() { image->ptrUnlock(); })) {
+                        unlockJob(job);
                         markWorkerIdle();
                         return;
                     }
@@ -323,6 +325,7 @@ void runQueueWorker() {
                     lunar::diagnosticLog("poster", "download invalid seq=%u bytes=%zu",
                                          seq, resp.body.size());
                     if (!runOnUiAndWait([image]() { image->ptrUnlock(); })) {
+                        unlockJob(job);
                         markWorkerIdle();
                         return;
                     }
@@ -349,6 +352,7 @@ void runQueueWorker() {
             }
             image->ptrUnlock();
         })) {
+            unlockJob(job);
             markWorkerIdle();
             return;
         }

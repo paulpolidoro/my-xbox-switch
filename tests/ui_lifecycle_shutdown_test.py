@@ -17,8 +17,14 @@ def require(condition: bool, message: str) -> None:
 require(
     "getExitEvent()->subscribe" in MAIN
     and "PosterLoader::instance().shutdown()" in MAIN
-    and "shutdownNetworkWorkers()" in MAIN,
-    "application exit must stop poster work and drain network workers before Borealis destroys views",
+    and "shutdownNetworkWorkers()" in MAIN
+    and MAIN.index("shutdownNetworkWorkers()") < MAIN.index("waitForIdle()"),
+    "application exit must stop poster work, drain network workers, and idle the GPU before Borealis destroys views",
+)
+require(
+    "void SwitchVideoContext::waitForIdle()" in
+    (ROOT / "tools/borealis_switch/lunarnx-borealis-gpu-lifecycle.patch").read_text(),
+    "Borealis GPU lifecycle patch must wait for the queue before view teardown",
 )
 
 require(
