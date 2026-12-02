@@ -114,10 +114,6 @@ jobs:
       - name: Prepare pinned source dependencies
         run: |
           ./scripts/setup_dependencies.sh
-          ./scripts/setup_chiaki_dependencies.sh
-
-      - name: Build Chiaki libraries
-        run: ./tools/chiaki_switch/build_in_container.sh
 
       - name: Build LunarNX
         env:
@@ -140,9 +136,6 @@ jobs:
           python3 tests/changelog_resource_test.py
           python3 tests/media_pipeline_async_test.py
           python3 tests/media_pipeline_scheduling_test.py
-          python3 tests/ps_bounded_video_queue_test.py
-          python3 tests/ps_high_bitrate_contract_test.py
-          python3 tests/ps_media_queue_simulation_test.py
           python3 tests/github_release_workflow_test.py
           git diff --check
 

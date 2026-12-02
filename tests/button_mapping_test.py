@@ -22,19 +22,16 @@ for target in ("A", "B", "X", "Y", "DpadUp", "DpadDown", "DpadLeft",
                "Menu", "Guide", "Touchpad"):
     require(target in header, f"missing remappable target: {target}")
 
-require('"xbox_button_mapping"' in mapping and '"ps_button_mapping"' in mapping and
+require('"xbox_button_mapping"' in mapping and
         "loadButtonMapping" in mapping and
         "saveButtonMapping" in mapping,
-        "Xbox and PlayStation mappings must persist separately")
-require('"button_mapping"' in mapping and
-        "profile == ButtonMappingProfile::Xbox" in mapping,
-        "the former shared mapping may only migrate to Xbox")
-ps_defaults = mapping[mapping.index("ButtonMapping defaultButtonMapping"):mapping.index("const char* remoteButtonConfigKey")]
-ps_profile_defaults = ps_defaults[ps_defaults.index(
-    "if (profile == ButtonMappingProfile::PlayStation"):]
-require("RemoteButton::A)] = HidNpadButton_B" in ps_profile_defaults and
-        "RemoteButton::B)] = HidNpadButton_A" in ps_profile_defaults,
-        "PlayStation defaults must map Switch B to Cross and Switch A to Circle")
+        "Xbox mappings must persist")
+require('"button_mapping"' in mapping,
+        "the former shared mapping may migrate to Xbox")
+defaults = mapping[mapping.index("ButtonMapping defaultButtonMapping"):mapping.index("const char* remoteButtonConfigKey")]
+require("RemoteButton::A)] = HidNpadButton_B" in defaults and
+        "RemoteButton::B)] = HidNpadButton_A" in defaults,
+        "Xbox defaults must map Switch B to A and Switch A to B")
 require("reloadButtonMapping();" in reader and
         reader.index("reloadButtonMapping();") < reader.index("padInitializeDefault"),
         "each stream input reader must load the saved mapping")

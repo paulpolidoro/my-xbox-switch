@@ -35,8 +35,8 @@ media = (ROOT / "src/stream/media_pipeline.cpp").read_text()
 
 require("class XboxVideoDecoder : public VideoDecoder" in header,
         "Xbox must own a dedicated decoder class")
-require("class PsVideoDecoder : public VideoDecoder" in header,
-        "PlayStation must own a dedicated decoder class")
+require("class PsVideoDecoder" not in header,
+        "the Switch decoder must keep only the Xbox path")
 require("virtual VideoAccessUnitInfo inspectAccessUnit" in header,
         "decoder base must expose path-owned access-unit inspection")
 

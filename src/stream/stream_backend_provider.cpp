@@ -12,9 +12,7 @@ class DefaultStreamBackendProvider final : public StreamBackendProvider {
 public:
     std::unique_ptr<VideoDecoder> createVideoDecoder(
         VideoPipelinePath path) override {
-        if (path == VideoPipelinePath::PlayStation) {
-            return std::make_unique<PsVideoDecoder>();
-        }
+        (void)path;
         return std::make_unique<XboxVideoDecoder>();
     }
 

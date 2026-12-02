@@ -135,6 +135,6 @@ O NRO fica em `build/switch/my-xbox.nro`. O alvo de compatibilidade é o hardwar
 
 O Meu Xbox é mantido por [paulpolidoro](https://github.com/paulpolidoro) e parte do [LunarNX](https://github.com/thinkzhou/LunarNX), de thinkzhou. A pilha de transmissão também usa [libpeer](https://github.com/sepfy/libpeer), [Borealis](https://github.com/XITRIX/borealis), [FFmpeg](https://github.com/FFmpeg/FFmpeg), [libnx](https://github.com/switchbrew/libnx), [deko3d](https://github.com/devkitPro/deko3d) e [Moonlight-Switch](https://github.com/XITRIX/Moonlight-Switch). O comportamento do protocolo foi estudado com o [XStreaming](https://github.com/Geocld/XStreaming). A lista completa está em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-O código do cliente Xbox está disponível sob a licença MIT. O código de PlayStation continua na árvore em `src/ps/` e fica sob os termos AGPL-3.0 do chiaki-ng quando esse caminho é compilado e linkado. A build atual do Switch não linka esse caminho. Veja [LICENSE](LICENSE) e [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+O código do cliente Xbox está disponível sob a licença MIT. Veja [LICENSE](LICENSE) e [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 O Meu Xbox não é afiliado, autorizado nem endossado pela Microsoft, Xbox, Nintendo ou pelos mantenedores dos projetos acima. Nomes de produtos e marcas pertencem aos seus donos.

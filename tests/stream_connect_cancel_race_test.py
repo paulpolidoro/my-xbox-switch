@@ -5,7 +5,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 XBOX_SOURCE = (ROOT / "src/ui/stream_loading_activity.cpp").read_text()
 XBOX_HEADER = (ROOT / "src/ui/stream_loading_activity.h").read_text()
-PS_SOURCE = (ROOT / "src/ui/ps_activity.cpp").read_text()
 
 
 def require(condition: bool, message: str) -> None:
@@ -49,23 +48,6 @@ require(
     "markWorkerDone()" in XBOX_SOURCE
     and "tryClaimCleanup()" in XBOX_SOURCE,
     "the connection worker must hand teardown to a single claimed owner",
-)
-
-ps_cancel = PS_SOURCE.split("void cancel()", 1)[1].split(
-    "void openStream()", 1
-)[0]
-repeat_start = ps_cancel.index("if (context_->cancel_requested.load())")
-first_cancel = ps_cancel.index("context_->cancel_requested = true")
-repeat_path = ps_cancel[repeat_start:first_cancel]
-require(
-    "schedulePsConnectCleanup" in repeat_path and "return;" in repeat_path,
-    "PS repeated B must only retry the single claimed cleanup",
-)
-require(
-    "popActivity" not in repeat_path
-    and "requestCancel()" not in repeat_path
-    and "stopStream(" not in repeat_path,
-    "PS repeated B must not cancel, stop, or navigate a second time",
 )
 
 print("stream connect cancel race tests passed")

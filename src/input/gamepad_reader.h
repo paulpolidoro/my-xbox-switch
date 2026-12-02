@@ -17,7 +17,7 @@ struct GamepadState {
     bool l3 = false, r3 = false;           // stick clicks
     bool view = false, menu = false;       // back/start
     bool guide = false;                    // Xbox button
-    bool touchpad = false;                 // PlayStation touchpad click
+    bool touchpad = false;
 
     // Analog sticks (-32768 to 32767)
     int16_t left_stick_x = 0, left_stick_y = 0;

@@ -87,12 +87,8 @@ bool MediaPipeline::initialize(int width, int height, PerfStats* perf,
         video_ready_notified_ = false;
         audio_latency_mode_.store(options.audio_latency_mode,
                                   std::memory_order_release);
-        audio_start_gate_open_.store(
-            options.video_path != VideoPipelinePath::Xbox,
-            std::memory_order_release);
-        audio_start_primed_.store(
-            options.video_path != VideoPipelinePath::Xbox,
-            std::memory_order_release);
+        audio_start_gate_open_.store(false, std::memory_order_release);
+        audio_start_primed_.store(false, std::memory_order_release);
         audio_startup_packets_skipped_.store(0, std::memory_order_release);
         perf_.store(perf, std::memory_order_release);
         video_scheduling_.store(options.video_scheduling,

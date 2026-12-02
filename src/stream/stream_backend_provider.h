@@ -15,8 +15,7 @@ class VideoRenderer;
 ///
 /// This mirrors Moonlight-Switch's DecoderAndRenderProvider shape without
 /// forcing the Xbox/WebRTC session code to follow Moonlight's protocol layer.
-/// The video decoder is selected by transport path so Xbox and PlayStation
-/// each own their decode policy.
+/// The video decoder follows the Xbox stream path.
 class StreamBackendProvider {
 public:
     virtual ~StreamBackendProvider() = default;

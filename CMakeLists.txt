@@ -68,24 +68,6 @@ set(LUNARNX_SOURCES
     src/app/xbox_session_client.cpp
     src/app/xbox_stream_session.cpp
 
-    # PlayStation
-    src/ps/chiaki_log_adapter.cpp
-    src/ps/ps_credentials.cpp
-    src/ps/ps_route_preferences.cpp
-    src/ps/ps_discovery.cpp
-    src/ps/ps_registration.cpp
-    src/ps/ps_manager.cpp
-    src/ps/ps_input_mapper.cpp
-    src/ps/ps_haptics_rumble.cpp
-    src/ps/ps_media_bridge.cpp
-    src/ps/ps_stream_session.cpp
-    src/ps/ps_stream_controller.cpp
-    src/ps/psn_auth_manager.cpp
-    src/ps/psn_auth_utils.cpp
-    src/ps/ps_console_repository.cpp
-    src/ps/ps_connection_plan.cpp
-    src/ps/ps_remote_connector.cpp
-
     # JSON
     lib/cJSON.c
 
@@ -122,12 +104,6 @@ if(PLATFORM_SWITCH)
         src/ui/cloud_library_model.cpp
         src/ui/cloud_game_card.cpp
         src/ui/qr_code_view.cpp
-        src/ui/platform_activity.cpp
-        src/ui/ps_activity.cpp
-        src/ui/ps_settings_activity.cpp
-        src/ui/ps_registration_activity.cpp
-        src/ui/psn_login_activity.cpp
-        src/ps/psn_callback_server.cpp
         src/auth/xbox_login_server.cpp
         src/ui/stream_view.cpp
         src/ui/perf_overlay.cpp
@@ -136,11 +112,6 @@ if(PLATFORM_SWITCH)
     )
 
     add_executable(LunarNX ${LUNARNX_SOURCES})
-
-    target_compile_definitions(LunarNX PRIVATE
-        CHIAKI_LIB_ENABLE_MBEDTLS
-        CHIAKI_LIB_ENABLE_OPUS=1
-    )
 
     target_include_directories(LunarNX PRIVATE
         src/

@@ -135,6 +135,6 @@ The NRO is written to `build/switch/my-xbox.nro`. Real Switch hardware is the co
 
 Meu Xbox is maintained by [paulpolidoro](https://github.com/paulpolidoro) and is based on [LunarNX](https://github.com/thinkzhou/LunarNX) by thinkzhou. The streaming stack also uses [libpeer](https://github.com/sepfy/libpeer), [Borealis](https://github.com/XITRIX/borealis), [FFmpeg](https://github.com/FFmpeg/FFmpeg), [libnx](https://github.com/switchbrew/libnx), [deko3d](https://github.com/devkitPro/deko3d), and [Moonlight-Switch](https://github.com/XITRIX/Moonlight-Switch). Protocol behavior was studied with [XStreaming](https://github.com/Geocld/XStreaming). The full list is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-The Xbox client code is available under the MIT License. PlayStation sources remain in the tree under `src/ps/` and are covered by the AGPL-3.0 terms of chiaki-ng when that path is built and linked. The current Switch build does not link that path. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The Xbox client code is available under the MIT License. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Meu Xbox is not affiliated with, authorized by, or endorsed by Microsoft, Xbox, Nintendo, or the maintainers of the projects above. Product names and trademarks belong to their owners.

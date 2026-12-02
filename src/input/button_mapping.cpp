@@ -66,22 +66,14 @@ bool writeConfig(cJSON* root) {
 
 } // namespace
 
-const char* mappingConfigKey(ButtonMappingProfile profile) {
-    return profile == ButtonMappingProfile::PlayStation
-        ? "ps_button_mapping"
-        : "xbox_button_mapping";
+const char* mappingConfigKey(ButtonMappingProfile) {
+    return "xbox_button_mapping";
 }
 
-ButtonMapping defaultButtonMapping(ButtonMappingProfile profile) {
+ButtonMapping defaultButtonMapping(ButtonMappingProfile) {
     ButtonMapping mapping{};
-    if (profile == ButtonMappingProfile::PlayStation) {
-        // Remote A/B represent Cross/Circle for the PlayStation profile.
-        mapping[static_cast<size_t>(RemoteButton::A)] = HidNpadButton_B;
-        mapping[static_cast<size_t>(RemoteButton::B)] = HidNpadButton_A;
-    } else {
-        mapping[static_cast<size_t>(RemoteButton::A)] = HidNpadButton_B;
-        mapping[static_cast<size_t>(RemoteButton::B)] = HidNpadButton_A;
-    }
+    mapping[static_cast<size_t>(RemoteButton::A)] = HidNpadButton_B;
+    mapping[static_cast<size_t>(RemoteButton::B)] = HidNpadButton_A;
     mapping[static_cast<size_t>(RemoteButton::X)] = HidNpadButton_Y;
     mapping[static_cast<size_t>(RemoteButton::Y)] = HidNpadButton_X;
     mapping[static_cast<size_t>(RemoteButton::DpadUp)] = HidNpadButton_Up;
@@ -98,9 +90,6 @@ ButtonMapping defaultButtonMapping(ButtonMappingProfile profile) {
     mapping[static_cast<size_t>(RemoteButton::Menu)] = HidNpadButton_Plus;
     mapping[static_cast<size_t>(RemoteButton::Guide)] =
         HidNpadButton_L | HidNpadButton_R | HidNpadButton_Plus;
-    if (profile == ButtonMappingProfile::PlayStation) {
-        mapping[static_cast<size_t>(RemoteButton::Touchpad)] = 0;
-    }
     return mapping;
 }
 
@@ -119,9 +108,8 @@ static ButtonMapping readButtonMapping(ButtonMappingProfile profile,
     cJSON* root = readConfig();
     const cJSON* object = cJSON_GetObjectItemCaseSensitive(
         root, mappingConfigKey(profile));
-    // The former shared setting represented the Xbox-shaped input state. Keep
-    // it as an Xbox-only migration fallback; PlayStation starts independently.
-    if (!cJSON_IsObject(object) && profile == ButtonMappingProfile::Xbox) {
+    // The former shared setting represented the Xbox input state.
+    if (!cJSON_IsObject(object)) {
         object = cJSON_GetObjectItemCaseSensitive(root, "button_mapping");
     }
     if (cJSON_IsObject(object)) {

@@ -12,7 +12,6 @@ def require(condition: bool, message: str) -> None:
 
 header = (ROOT / "src/stream/media_pipeline.h").read_text()
 xbox = (ROOT / "src/app/stream_controller.cpp").read_text()
-ps = (ROOT / "src/ps/ps_stream_controller.cpp").read_text()
 pipeline = (ROOT / "src/stream/media_pipeline.cpp").read_text()
 renderer = (ROOT / "src/stream/video_renderer.cpp").read_text()
 audio = (ROOT / "src/stream/audio_player.cpp").read_text()
@@ -26,15 +25,6 @@ require("VideoSchedulingMode video_scheduling" in header,
         "media options must carry the selected video scheduling mode")
 require("VideoSchedulingMode::RealtimeQueued" in xbox,
         "Xbox controller must explicitly select isolated realtime queue scheduling")
-require("VideoSchedulingMode::BoundedLowLatency" in ps,
-        "PlayStation controller must default to bounded low-latency scheduling")
-require("LUNARNX_PS_DIRECT_VIDEO" in ps and
-        "VideoSchedulingMode::DirectLowLatency" in ps,
-        "PlayStation direct scheduling must remain available for development A/B")
-require("std::clamp<size_t>" in ps and "(fps_ + 9) / 10" in ps and
-        "8 * 1024 * 1024" in ps and
-        "std::chrono::milliseconds(100)" in ps,
-        "PlayStation bounded scheduling must select a frame-rate-scaled AU/8 MiB/100 ms budget")
 require("#include <chiaki/" not in header and "libpeer/" not in header,
         "shared scheduling contract must not expose transport-library types")
 require("constexpr size_t kMaxVideoQueuePackets = 2048" in pipeline,
@@ -72,9 +62,7 @@ require("VideoSchedulingMode" not in renderer and
         "decoder sinks must remain independent of protocol scheduling policy")
 require("decoded_pending_drop_oldest" in (ROOT / "src/stream/perf_stats.h").read_text() and
         "unique_video_frames_submitted" in (ROOT / "src/stream/perf_stats.h").read_text() and
-        "new_frame_submit_gap_max_us" in (ROOT / "src/stream/perf_stats.h").read_text() and
-        "10s decoded_queue_drop_oldest" in (ROOT / "src/ps/ps_stream_controller.cpp").read_text() and
-        "video_summary_at_" not in (ROOT / "src/ps/ps_media_bridge.cpp").read_text(),
+        "new_frame_submit_gap_max_us" in (ROOT / "src/stream/perf_stats.h").read_text(),
         "decoded-to-present visibility must be exposed through low-frequency counters")
 
 print("media pipeline scheduling contract passed")

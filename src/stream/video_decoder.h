@@ -30,7 +30,7 @@ struct VideoFrame {
 };
 
 /// Shared FFmpeg/NVDEC plumbing. Owns no path-specific policy; Xbox and
-/// PlayStation decode strategies live in XboxVideoDecoder / PsVideoDecoder.
+/// Xbox decode strategy lives in XboxVideoDecoder.
 class VideoDecoder {
 public:
     using FrameCallback = std::function<void(const VideoFrame& frame)>;
@@ -111,28 +111,6 @@ public:
 
 private:
     bool decoder_ready_ = false;
-    bool seen_sps_ = false;
-    bool seen_pps_ = false;
-    std::vector<uint8_t> parameter_sets_;
-    bool parameter_sets_pending_ = false;
-    int wait_log_count_ = 0;
-};
-
-/// PlayStation / Chiaki path: H.264 + HEVC, richer inspection, and standalone
-/// parameter-set handling owned entirely by this class.
-class PsVideoDecoder : public VideoDecoder {
-public:
-    VideoAccessUnitInfo inspectAccessUnit(const uint8_t* data,
-                                          size_t len) const override;
-    bool initialize(int width = 1280, int height = 720) override;
-    bool decode(const uint8_t* data, size_t len, uint64_t timestamp,
-                const VideoAccessUnitInfo* inspected_access_unit = nullptr) override;
-    bool resetForKeyframe() override;
-    bool resetForNewSource() override;
-
-private:
-    bool decoder_ready_ = false;
-    bool seen_vps_ = false;
     bool seen_sps_ = false;
     bool seen_pps_ = false;
     std::vector<uint8_t> parameter_sets_;

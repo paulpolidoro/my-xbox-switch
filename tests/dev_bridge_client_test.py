@@ -12,7 +12,6 @@ def require(condition: bool, message: str) -> None:
 client = (ROOT / "src/app/dev_bridge_client.cpp").read_text()
 client_header = (ROOT / "src/app/dev_bridge_client.h").read_text()
 ui = (ROOT / "src/ui/dev_tools_activity.cpp").read_text()
-platform = (ROOT / "src/ui/platform_activity.cpp").read_text()
 makefile = (ROOT / "Makefile.switch").read_text()
 
 require("/dev/versions.json" in client and "cJSON_ArrayForEach" in client,
@@ -57,9 +56,6 @@ require("X-LunarNX-Commit" in client and "X-LunarNX-Device" in client and
         "log upload must identify its build and return the server log ID")
 require("envSetNextLoad" in ui and "Application::quit" in ui,
         "successful installation must relaunch the installed NRO")
-require("new DevToolsActivity" not in platform and
-        "new AboutActivity" in platform,
-        "development bridge UI must remain built but hidden from the platform page")
 require('makeAppFrame(brls::getStr("lunarnx/dev/title"), scroll)' in ui and
         'title->setText(brls::getStr("lunarnx/dev/title"))' not in ui and
         'card->setHeight(92)' in ui,

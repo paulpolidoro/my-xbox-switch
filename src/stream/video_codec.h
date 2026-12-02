@@ -14,7 +14,6 @@ enum class VideoCodec {
 
 enum class VideoPipelinePath {
     Xbox,
-    PlayStation,
 };
 
 inline const char* videoCodecName(VideoCodec codec) {

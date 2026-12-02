@@ -44,15 +44,11 @@ Key areas:
 - Do not eagerly construct or start streaming controllers before the user enters
   the relevant flow.
 - Do not add Applet Mode blocking pages unless the user explicitly asks.
-- PlayStation code lives in `src/ps/` and links against chiaki-ng (AGPL-3.0).
-  Keep PS protocol code isolated from Xbox modules. The combined binary when
-  the PS path is linked must be distributed under AGPL-3.0 terms.
-- PlayStation PSN Remote requires the bundled curl 8.x WebSocket build, json-c,
-  and miniupnpc. Keep `CURL_PROVIDER=moonlight` for combined Xbox/PlayStation
-  Switch builds; devkitPro/wiliwili curl 7.69 cannot open `wss://` signaling.
+- The app is Xbox Remote Play and xCloud only. Do not add PlayStation,
+  PS4, PS5, PSN, or chiaki code back into the Switch build.
+- Keep `CURL_PROVIDER=moonlight` for Switch builds.
 - Never commit tokens, auth files, simulator data dirs, generated logs, or
-  generated NRO/build artifacts. This includes PS credential files
-  (ps_credentials.json, ps_token.json, psn_*.json).
+  generated NRO/build artifacts.
 
 ## Build Commands
 

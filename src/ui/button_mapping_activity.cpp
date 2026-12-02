@@ -33,18 +33,6 @@ constexpr const char* kXboxLabels[] = {
     "lunarnx/button_mapping/guide",
 };
 
-constexpr const char* kPlayStationLabels[] = {
-    "lunarnx/button_mapping/cross", "lunarnx/button_mapping/circle",
-    "lunarnx/button_mapping/square", "lunarnx/button_mapping/triangle",
-    "lunarnx/button_mapping/dpad_up", "lunarnx/button_mapping/dpad_down",
-    "lunarnx/button_mapping/dpad_left", "lunarnx/button_mapping/dpad_right",
-    "lunarnx/button_mapping/l1", "lunarnx/button_mapping/r1",
-    "lunarnx/button_mapping/l2", "lunarnx/button_mapping/r2",
-    "lunarnx/button_mapping/l3", "lunarnx/button_mapping/r3",
-    "lunarnx/button_mapping/share", "lunarnx/button_mapping/options",
-    "lunarnx/button_mapping/ps", "lunarnx/button_mapping/touchpad",
-};
-
 class CapturePollingBox : public brls::Box {
 public:
     explicit CapturePollingBox(std::function<void()> poll)
@@ -107,12 +95,8 @@ brls::View* ButtonMappingActivity::createContentView() {
     auto* mapping_section = makeFlatSection(
         brls::getStr("lunarnx/settings/button_mapping"),
         brls::getStr("lunarnx/button_mapping/detail"));
-    const size_t row_count = profile_ == input::ButtonMappingProfile::PlayStation
-        ? input::kRemoteButtonCount
-        : static_cast<size_t>(input::RemoteButton::Touchpad);
-    const char* const* labels = profile_ == input::ButtonMappingProfile::PlayStation
-        ? kPlayStationLabels
-        : kXboxLabels;
+    const size_t row_count = static_cast<size_t>(input::RemoteButton::Touchpad);
+    const char* const* labels = kXboxLabels;
     for (size_t i = 0; i < row_count; ++i) {
         auto* row = new brls::DetailCell();
         row->setText(brls::getStr(labels[i]));
@@ -172,10 +156,7 @@ brls::View* ButtonMappingActivity::createContentView() {
     capture_content_->addView(capture_hint);
 
     refreshRows();
-    return makeAppFrame(brls::getStr(
-        profile_ == input::ButtonMappingProfile::PlayStation
-            ? "lunarnx/button_mapping/ps_title"
-            : "lunarnx/button_mapping/xbox_title"), root);
+    return makeAppFrame(brls::getStr("lunarnx/button_mapping/xbox_title"), root);
 }
 
 void ButtonMappingActivity::enterCapture(size_t index) {

@@ -8,7 +8,6 @@ QQ_GROUP_IMAGE = ROOT / "romfs/img/community/qq.png"
 WECHAT_PAY_IMAGE = ROOT / "romfs/img/support/wechat.png"
 ALIPAY_IMAGE = ROOT / "romfs/img/support/alipay.png"
 MAIN = (ROOT / "src/ui/main_activity.cpp").read_text()
-PLATFORM = (ROOT / "src/ui/platform_activity.cpp").read_text()
 
 
 def require(condition, message):
@@ -68,10 +67,6 @@ require('"img/community/qq.png"' in ABOUT and
 require(QQ_GROUP_IMAGE.is_file() and
         QQ_GROUP_IMAGE.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"),
         "QQ group image must be bundled as a PNG resource")
-require("new DevToolsActivity" not in PLATFORM and
-        "new AboutActivity" in PLATFORM and
-        "lunarnx/common/about" in PLATFORM,
-        "platform home must keep About available without a development-tools tile")
 require("lunarnx/common/settings" in MAIN and
         "lunarnx/common/about" not in MAIN,
         "Xbox home must show Settings and keep About hidden")

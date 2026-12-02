@@ -27,16 +27,11 @@ def main() -> None:
     style_header = read("src/ui/ui_style.h")
     style_source = read("src/ui/ui_style.cpp")
     auth_source = read("src/ui/auth_activity.cpp")
-    platform_source = read("src/ui/platform_activity.cpp")
     main_source = read("src/ui/main_activity.cpp")
     main_header = read("src/ui/main_activity.h")
     settings_header = read("src/ui/stream_settings_activity.h")
     settings_source = read("src/ui/stream_settings_activity.cpp")
     loading_source = read("src/ui/stream_loading_activity.cpp")
-    ps_source = read("src/ui/ps_activity.cpp")
-    ps_settings_source = read("src/ui/ps_settings_activity.cpp")
-    psn_login_source = read("src/ui/psn_login_activity.cpp")
-    registration_source = read("src/ui/ps_registration_activity.cpp")
     about_source = read("src/ui/about_activity.cpp")
     mapping_source = read("src/ui/button_mapping_activity.cpp")
     stream_overlay = read("src/ui/stream_overlay.cpp")
@@ -63,7 +58,7 @@ def main() -> None:
             "nvgRect(vg, x, y + 8, 4, height - 16)" in style_source,
             "active sidebar items need the approved four-pixel accent bar")
     require("enum class UiIcon" in style_header and
-            "UiIcon::Settings" in main_source and "UiIcon::Cloud" in ps_source,
+            "UiIcon::Settings" in main_source and "UiIcon::Cloud" in main_source,
             "sidebar navigation must use local vector icons")
     require("ConsoleGlyphView" in style_header,
             "Remote Play cards need a code-native console identity view")
@@ -74,10 +69,9 @@ def main() -> None:
             '"lunarnx/auth/sign_in"' in auth_source,
             "authentication page must use the approved branded hierarchy")
     for name, source in (
-        ("platform", platform_source), ("Xbox", main_source),
-        ("PlayStation", ps_source), ("global settings", settings_source),
-        ("PS settings", ps_settings_source), ("Xbox auth", auth_source),
-        ("PSN login", psn_login_source), ("PS registration", registration_source),
+        ("Xbox", main_source),
+        ("global settings", settings_source),
+        ("Xbox auth", auth_source),
         ("About", about_source), ("button mapping", mapping_source),
     ):
         require("makeAppFrame" in source,
@@ -89,34 +83,15 @@ def main() -> None:
             "settings page must use controller-friendly Borealis cells")
     require("SelectorCell" in settings_source and "BooleanCell" in settings_source,
             "settings must retain controller-first selectable rows")
-    require("SelectorCell" in ps_settings_source,
-            "PlayStation settings must retain controller-first selectable rows")
     require("makeUiCard" not in mapping_source and
             "makeFlatSection" in mapping_source and "addFlatRow" in mapping_source,
             "button mapping must use the shared flat list hierarchy")
-    require("ButtonMappingProfile::Xbox" in stream_view and
-            "ButtonMappingProfile::PlayStation" in ps_settings_source,
-            "settings must keep Xbox and PlayStation mapping profiles separate")
-    require("StreamSettingsScope::Global" in platform_source and
-            '"lunarnx/common/settings"' in main_source and
-            '"lunarnx/common/playstation_settings"' in ps_source,
-            "navigation must make global Xbox and PlayStation settings scope explicit")
-    require("StreamSettingsScope::Global" in platform_source and
+    require("ButtonMappingProfile::Xbox" in stream_view,
+            "the stream menu must open the Xbox mapping profile")
+    require('"lunarnx/common/settings"' in main_source and
             '"lunarnx/common/settings"' in settings_source,
-            "global settings must be semantically separate from Xbox stream settings")
-    require("Console Type" in registration_source and
-            "PlayStation 5" in registration_source and
-            "PlayStation 4" in registration_source,
-            "pairing flow must retain explicit console type selection context")
-    require("pairing_card->setWidth(920)" in registration_source and
-            "details->setWidth(500)" in registration_source and
-            "btn->setMargins(4, 4, 4, 4)" in registration_source and
-            "back_btn->setWidth(112)" in registration_source and
-            "submit_btn->setWidth(112)" in registration_source,
-            "PS pairing keypad must use an aligned two-column card layout")
-    require('page_title->setText("PlayStation")' not in ps_source and
-            'title->setText(brls::getStr("lunarnx/ps/login_title"))' not in psn_login_source and
-            'intro_title->setText(brls::getStr("lunarnx/about/title"))' not in about_source,
+            "Xbox home and settings must share the settings entry")
+    require('intro_title->setText(brls::getStr("lunarnx/about/title"))' not in about_source,
             "AppletFrame pages must not repeat their page title inside content")
     require("new StreamSettingsActivity" in main_source,
             "MainActivity must navigate to the dedicated settings page")
@@ -133,9 +108,6 @@ def main() -> None:
             "loading_card_->setBorderThickness(1)" in loading_source and
             "loading_card_->setCornerRadius(8)" in loading_source,
             "loading state must use the centered outlined status card from Stitch")
-    require("class PsConnectActivity" in ps_source and
-            "root->setBackgroundColor" in ps_source,
-            "PlayStation connection state must share the themed transient surface")
     require('#include "ui_style.h"' in stream_overlay + perf_overlay,
             "stream overlays must share the LunarNX palette")
     require("root->registerAction" in stream_view and

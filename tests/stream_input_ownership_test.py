@@ -15,7 +15,6 @@ def require(condition: bool, message: str) -> None:
 runtime = (ROOT / "src/app/stream_runtime.h").read_text()
 view = (ROOT / "src/ui/stream_view.cpp").read_text()
 xbox = (ROOT / "src/app/xbox_stream_session.cpp").read_text()
-ps = (ROOT / "src/ps/ps_stream_controller.cpp").read_text()
 
 require("input::StreamInputRouter& inputRouter()" in runtime,
         "the shared stream runtime must expose one input-ownership router")
@@ -25,7 +24,5 @@ require("setInputSuppressed" not in view,
         "StreamView must not maintain a second boolean suppression path")
 require("input_router_.route(gamepad_state)" in xbox,
         "Xbox must route every outgoing gamepad frame through input ownership")
-require("input_router_.route(state)" in ps,
-        "PlayStation must route every outgoing gamepad frame through input ownership")
 
 print("stream input ownership checks passed")

@@ -66,9 +66,8 @@ def main() -> None:
         require(f'"lunarnx/perf/{key}"' in detail_overlay,
                 f"detailed diagnostics must localize {key}")
     require("rtp_video_missing_packets.load()" in detail_overlay and
-            "ps_frames_lost" in detail_overlay and
-            "has_ps_transport" in detail_overlay,
-            "detailed overlay must keep Xbox RTP loss and PS chiaki loss paths separate")
+            "detail_frames_xbox" in detail_overlay,
+            "detailed overlay must report Xbox RTP loss")
 
     require("last_encoded_bytes_" in overlay_header and
             "last_decode_total_us_" in overlay_header and

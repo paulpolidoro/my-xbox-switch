@@ -38,7 +38,6 @@ XBOX_RESPONSE_TRACE ?= 0
 APP_DIAG ?= 0
 DROP_DIAG ?= 1
 LATENCY_DIAG ?= 0
-PS_MOCK_REPLAY ?= 0
 IPV6 ?= 0
 CURL_PROVIDER ?= moonlight
 CURL_VERIFY ?= 0
@@ -97,12 +96,11 @@ DFLAGS = -D__SWITCH__ -DHAVE_LIBNX -DSWITCH -DSTBI_NO_THREAD_LOCALS \
          -DLUNARNX_DIAGNOSTIC_LOG=$(APP_DIAG) \
          -DLUNARNX_DROP_DIAGNOSTIC_LOG=$(DROP_DIAG) \
          -DLUNARNX_LATENCY_DIAGNOSTIC_LOG=$(LATENCY_DIAG) \
-         -DLUNARNX_PS_MOCK_REPLAY=$(PS_MOCK_REPLAY) \
          -DLUNARNX_CURL_VERIFY_SSL=$(CURL_VERIFY) \
          -DLUNARNX_CURL_VERBOSE=$(CURL_VERBOSE) \
          -DLUNARNX_CURL_TIMEOUT_MS=$(CURL_TIMEOUT_MS) \
          -DLUNARNX_CURL_PROVIDER=\"$(CURL_PROVIDER)\" $(CURL_DFLAGS) $(EXTRA_DFLAGS) \
-	         -DINET6_ADDRSTRLEN=46 -DCHIAKI_LIB_ENABLE_LIBNX_CRYPTO -DCHIAKI_LIB_ENABLE_OPUS=1 \
+	         -DINET6_ADDRSTRLEN=46 \
          -DLUNARNX_VERSION=\"$(APP_VERSION)\" -DLUNARNX_GIT_COMMIT=\"$(GIT_COMMIT)\" \
          -DLUNARNX_DEV_UPLOAD_TOKEN=\"$(DEV_BRIDGE_UPLOAD_TOKEN)\"
 COMMON_FLAGS = $(ARCH) -ffunction-sections -fdata-sections $(DFLAGS) -O2 -Wall -ftls-model=local-exec
@@ -208,7 +206,7 @@ RHO_LIBS = -Wl,--start-group -lborealis -lfmt -lyogacore -ltinyxml2 -ldeko3d \
     $(FFMPEG_LIBS) \
     -lmbedtls -lmbedx509 -lmbedcrypto -lnx -Wl,--end-group
 
-.PHONY: all clean rho chiaki-abi-check
+.PHONY: all clean rho
 
 all: $(TARGET)
 	@echo "=== Switch Build Complete ===" && ls -lh $(TARGET)
@@ -249,9 +247,6 @@ romfs/shaders/upscaling_fsh.dksh: shaders/upscaling_fsh.glsl
 romfs/shaders/rcas_fsh.dksh: shaders/rcas_fsh.glsl
 	@mkdir -p $(dir $@)
 	$(UAM) -s frag -o $@ $<
-
-chiaki-abi-check:
-	python3 tests/chiaki_switch_abi_test.py
 
 $(BUILD)/LunarNX.elf: $(ALL_OBJS)
 	@mkdir -p $(BUILD)

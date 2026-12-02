@@ -12,8 +12,6 @@ def require(text: str, fragment: str, source: str) -> None:
 workflow = (ROOT / ".github/workflows/build-switch.yml").read_text()
 require(workflow, "devkitpro/devkita64:20251117", "workflow")
 require(workflow, "./scripts/setup_dependencies.sh", "workflow")
-require(workflow, "./scripts/setup_chiaki_dependencies.sh", "workflow")
-require(workflow, "./tools/chiaki_switch/build_in_container.sh", "workflow")
 require(workflow, "./scripts/build_switch_in_container.sh", "workflow")
 require(workflow, "CURL_PROVIDER: moonlight", "workflow")
 require(workflow, "tests/switch_nro_bss_test.py", "workflow")
@@ -50,13 +48,6 @@ require(
 )
 require(switch_wrapper, "DEV_BRIDGE_UPLOAD_TOKEN", "Switch Docker wrapper")
 
-chiaki_wrapper = (ROOT / "tools/chiaki_switch/build_in_docker.sh").read_text()
-require(chiaki_wrapper, "build_in_container.sh", "Chiaki Docker wrapper")
-
-chiaki_setup = (ROOT / "scripts/setup_chiaki_dependencies.sh").read_text()
-require(chiaki_setup, "https://github.com/xlanor/chiaki-ng.git", "Chiaki setup")
-require(chiaki_setup, "1597a48514e5d9e67168ca40e6fa40c0171cd379", "Chiaki setup")
-
 dependency_setup = (ROOT / "scripts/setup_dependencies.sh").read_text()
 for nested_patch in (
     "0001-switch-add-libnx-network-byte-order-includes.patch",
@@ -74,15 +65,5 @@ for unavailable_commit in (
     "a8db67a8b25ac391f8b93747ac8b712d64bf5a01",
 ):
     assert unavailable_commit not in libpeer_patch
-
-chiaki_build = (ROOT / "tools/chiaki_switch/build_in_container.sh").read_text()
-require(chiaki_build, "tools/chiaki_switch/pbgen", "Chiaki container build")
-require(chiaki_build, "lunarnx-chiaki-packetstats-wrap.patch", "Chiaki container build")
-require(chiaki_build, "lunarnx-chiaki-key-position-diagnostics.patch", "Chiaki container build")
-assert "/work/github_repos/chiaki-ng/pbgen" not in chiaki_build
-
-protoc_wrapper = (ROOT / "tools/chiaki_switch/protoc_from_pbgen.sh").read_text()
-require(protoc_wrapper, "LUNARNX_CHIAKI_PBGEN", "Chiaki protoc wrapper")
-assert "/work/github_repos/chiaki-ng/pbgen" not in protoc_wrapper
 
 print("GitHub Actions Switch build regression checks passed")
