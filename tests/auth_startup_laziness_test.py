@@ -42,9 +42,19 @@ def main() -> None:
         "the ready auth screen must try saved-session restoration before device-code auth",
     )
     require(
+        "makeStartupGate()" in create_body and
+        "login_root_->setVisibility(brls::Visibility::GONE)" in create_body,
+        "opening the app must show the startup gate before the login screen",
+    )
+    require(
+        "lunarnx/startup/starting" in source,
+        "the startup gate must show the localized starting label",
+    )
+    require(
         available_body.index("resumeSavedSessionIfPresent")
+        < available_body.index("showLoginScreen")
         < available_body.index("beginAuthRequest"),
-        "saved-session restoration must precede automatic device-code auth",
+        "login appears only after saved-session restoration cannot continue",
     )
     require(
         "void onContentAvailable() override;" in header,

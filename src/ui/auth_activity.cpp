@@ -33,6 +33,41 @@ void openXboxHome(const std::shared_ptr<app::StreamController>& ctrl) {
     }
 }
 
+brls::Box* makeStartupGate() {
+    const auto& p = uiPalette();
+    auto* layer = new brls::Box(brls::Axis::COLUMN);
+    layer->setWidth(brls::Application::ORIGINAL_WINDOW_WIDTH);
+    layer->setHeight(brls::Application::ORIGINAL_WINDOW_HEIGHT);
+    layer->setBackgroundColor(p.background);
+    layer->setAlignItems(brls::AlignItems::CENTER);
+    layer->setJustifyContent(brls::JustifyContent::CENTER);
+    layer->setFocusable(true);
+    layer->setHideHighlight(true);
+
+    auto* window = makeUiCard(brls::Axis::COLUMN);
+    window->setWidth(520);
+    window->setHeight(300);
+    window->setPadding(36, 40, 36, 40);
+    window->setAlignItems(brls::AlignItems::CENTER);
+    window->setJustifyContent(brls::JustifyContent::CENTER);
+
+    auto* spinner = new brls::ProgressSpinner(brls::ProgressSpinnerSize::LARGE);
+    spinner->setWidth(88);
+    spinner->setHeight(88);
+    window->addView(spinner);
+
+    auto* title = new brls::Label();
+    title->setText(brls::getStr("lunarnx/startup/starting"));
+    title->setFontSize(28);
+    title->setTextColor(p.text);
+    title->setMarginTop(22);
+    title->setHorizontalAlign(brls::HorizontalAlign::CENTER);
+    window->addView(title);
+
+    layer->addView(window);
+    return layer;
+}
+
 } // namespace
 
 #ifndef LUNARNX_NETWORK_DIAG
@@ -112,19 +147,6 @@ brls::View* AuthActivity::createContentView() {
     root->setPadding(48, 56, 48, 56);
     root->setBackgroundColor(p.background);
     root->setAlignItems(brls::AlignItems::CENTER);
-    root->registerAction(brls::getStr("lunarnx/auth/back_action"),
-        brls::ControllerButton::BUTTON_B,
-        [this](brls::View*) -> bool {
-            if (brls::Application::popActivity(brls::TransitionAnimation::NONE)) {
-                alive_->store(false);
-                polling_->store(false);
-                poll_generation_->fetch_add(1);
-                xbox_login_server_->stop();
-            } else {
-                brls::Application::quit();
-            }
-            return true;
-        });
 
     auto* story = new brls::Box(brls::Axis::COLUMN);
     story->setWidth(480);
@@ -328,13 +350,45 @@ brls::View* AuthActivity::createContentView() {
     footer->setVerticalAlign(brls::VerticalAlign::BOTTOM);
     sign_in->addView(footer);
     root->addView(sign_in);
+    login_root_ = root;
+    login_root_->setVisibility(brls::Visibility::GONE);
 
-    return makeAppFrame(brls::getStr("lunarnx/common/app_name"), root);
+    auto* stage = new brls::Box(brls::Axis::COLUMN);
+    stage->setWidth(brls::Application::ORIGINAL_WINDOW_WIDTH);
+    stage->setHeight(brls::Application::ORIGINAL_WINDOW_HEIGHT);
+    stage->registerAction(brls::getStr("lunarnx/auth/back_action"),
+        brls::ControllerButton::BUTTON_B,
+        [this](brls::View*) -> bool {
+            if (brls::Application::popActivity(brls::TransitionAnimation::NONE)) {
+                alive_->store(false);
+                polling_->store(false);
+                poll_generation_->fetch_add(1);
+                xbox_login_server_->stop();
+            } else {
+                brls::Application::quit();
+            }
+            return true;
+        });
+    startup_root_ = makeStartupGate();
+    stage->addView(login_root_);
+    stage->addView(startup_root_);
+
+    return makeAppFrame(brls::getStr("lunarnx/common/app_name"), stage);
+}
+
+void AuthActivity::showLoginScreen() {
+    if (!startup_gate_active_) return;
+    startup_gate_active_ = false;
+    lunar::diagnosticLog("auth-ui", "Saved sign-in unavailable; showing login");
+    if (startup_root_) startup_root_->setVisibility(brls::Visibility::GONE);
+    if (login_root_) login_root_->setVisibility(brls::Visibility::VISIBLE);
+    if (start_btn_) brls::Application::giveFocus(start_btn_);
 }
 
 void AuthActivity::onContentAvailable() {
-    lunar::diagnosticLog("auth-ui", "Auth screen ready; starting sign-in automatically");
+    lunar::diagnosticLog("auth-ui", "Auth screen ready; checking saved sign-in");
     if (resumeSavedSessionIfPresent()) return;
+    showLoginScreen();
     beginAuthRequest();
 }
 
@@ -487,6 +541,7 @@ bool AuthActivity::resumeSavedSessionIfPresent() {
         session_check_running_->store(false);
         lunar::diagnosticLog("auth-ui", "Saved sign-in check could not start");
         saved_session_resume_attempted_ = false;
+        showLoginScreen();
         resetSignedOutUi();
         if (status_label_) {
             status_label_->setText(brls::getStr("lunarnx/auth/session_check_offline"));
@@ -516,9 +571,11 @@ void AuthActivity::finishSavedSessionCheck(auth::SavedSessionCheck status) {
     }
     if (status == auth::SavedSessionCheck::Expired) {
         lunar::diagnosticLog("auth-ui", "Saved sign-in expired; returning to login");
+        showLoginScreen();
         showExpiredSessionLogin();
         return;
     }
+    showLoginScreen();
     saved_session_resume_attempted_ = false;
     resetSignedOutUi();
     if (status_label_) {
@@ -770,6 +827,7 @@ void AuthActivity::startPollingThread() {
 void AuthActivity::onResume() {
     alive_->store(true);
     if (session_check_running_->load()) return;
+    showLoginScreen();
     resetSignedOutUi();
 }
 

@@ -306,6 +306,9 @@
   "ps": "PS",
   "touchpad": "触摸板点击"
  },
+ "startup": {
+  "starting": "正在启动"
+ },
  "loading": {
   "refreshing_credentials": "正在刷新 Xbox 凭据...",
   "negotiating": "正在协商安全串流会话...",

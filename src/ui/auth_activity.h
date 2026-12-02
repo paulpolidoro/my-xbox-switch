@@ -39,12 +39,16 @@ private:
     brls::Label* url_label_ = nullptr;
     brls::Label* code_label_ = nullptr;
     brls::Label* status_label_ = nullptr;
+    brls::Box* login_root_ = nullptr;
+    brls::Box* startup_root_ = nullptr;
+    bool startup_gate_active_ = true;
     std::thread auth_request_thread_;
     std::thread poll_thread_;
     std::shared_ptr<auth::XboxLoginServer> xbox_login_server_ =
         std::make_shared<auth::XboxLoginServer>();
 
     std::shared_ptr<app::StreamController> controller();
+    void showLoginScreen();
     void resetSignedOutUi();
     bool resumeSavedSessionIfPresent();
     void finishSavedSessionCheck(auth::SavedSessionCheck status);

@@ -306,6 +306,9 @@
   "ps": "PS",
   "touchpad": "Touchpad Click"
  },
+ "startup": {
+  "starting": "Starting"
+ },
  "loading": {
   "refreshing_credentials": "Refreshing Xbox credentials...",
   "negotiating": "Negotiating the secure streaming session...",

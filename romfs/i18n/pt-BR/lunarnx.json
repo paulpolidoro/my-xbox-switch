@@ -306,6 +306,9 @@
   "ps": "PS",
   "touchpad": "Toque no touchpad"
  },
+ "startup": {
+  "starting": "Iniciando"
+ },
  "loading": {
   "refreshing_credentials": "Atualizando as credenciais do Xbox...",
   "negotiating": "Negociando a sessão segura...",
