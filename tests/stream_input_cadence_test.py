@@ -62,6 +62,13 @@ require("{\"control\", \"controlV1\", 0, true, -1}" in DATA_CHANNELS and
 accumulator = (ROOT / "src/input/xbox_input_accumulator.cpp").read_text()
 accumulator_header = (
     ROOT / "src/input/xbox_input_accumulator.h").read_text()
+require("input-delivery-resumed" in run_loop,
+        "controller sampling must resume on the same stream after the transport recovers")
+peer_header = (ROOT / "src/webrtc/peer_manager.h").read_text()
+require("sctp-input-backlog-stalled" in PEER_MANAGER and
+        "kMaxUnackedSctpChunks = 2" in peer_header and
+        "input_coalesced" in PEER_MANAGER,
+        "a stuck reliable input queue must shed stale reports and then reconnect")
 require("kInputHeartbeatInterval" not in XBOX_SESSION and
         "heartbeat_due" not in XBOX_SESSION and
         "kInputSnapshotInterval" not in XBOX_SESSION and

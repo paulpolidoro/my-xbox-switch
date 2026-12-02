@@ -69,6 +69,17 @@ struct PeerManagerQueueTestAccess {
                                  std::chrono::milliseconds age) {
         peer.first_sctp_send_failure_ = std::chrono::steady_clock::now() - age;
     }
+    static int evaluateBacklog(PeerManager& peer, int unacked) {
+        return peer.evaluateInputBacklog(unacked);
+    }
+    static void ageBacklog(PeerManager& peer, std::chrono::milliseconds age) {
+        peer.last_input_backlog_progress_ =
+            std::chrono::steady_clock::now() - age;
+    }
+    static void discard(PeerManager& peer, const Command& command) {
+        peer.discardOutboundCommand(command);
+    }
+    static int deferredSend() { return PeerManager::kInputSendDeferred; }
     static bool waitingForKeyframe(const PeerManager& peer) {
         return peer.video_jitter_.waitingForKeyframe();
     }
@@ -448,6 +459,44 @@ int main() {
     producer.join();
     assert(Access::size(concurrent) == 0);
     assert(Access::nextInputSequence(concurrent) > 0);
+
+    // An expired edge is dropped locally. That must not look like an SCTP
+    // acknowledgement, or a full send buffer never reaches the reconnect
+    // budget and controller reports stay queued until the stream restarts.
+    PeerManager expiry;
+    Access::connect(expiry);
+    assert(expiry.sendLatestInputData(input_draft_a, sizeof(input_draft_a)));
+    auto expired = Access::front(expiry);
+    Access::observe(expiry, Access::Type::InputLatest, kWantWrite);
+    Access::ageFailureStreak(expiry, std::chrono::milliseconds(251));
+    Access::discard(expiry, expired);
+    assert(Access::size(expiry) == 0);
+    assert(!Access::dataChannelFailed(expiry));
+    Access::observe(expiry, Access::Type::InputLatest, kWantWrite);
+    assert(Access::dataChannelFailed(expiry));
+
+    PeerManager backlog;
+    Access::connect(backlog);
+    assert(Access::evaluateBacklog(backlog, 2) == Access::deferredSend());
+    assert(!Access::dataChannelFailed(backlog));
+    assert(Access::evaluateBacklog(backlog, 1) == 0);
+    assert(Access::evaluateBacklog(backlog, 2) == Access::deferredSend());
+    Access::ageBacklog(backlog, std::chrono::milliseconds(3001));
+    assert(Access::evaluateBacklog(backlog, 2) == Access::deferredSend());
+    assert(Access::dataChannelFailed(backlog));
+    assert(backlog.consumeDataChannelFailure());
+
+    PeerManager backlog_progress;
+    Access::connect(backlog_progress);
+    assert(Access::evaluateBacklog(backlog_progress, 4) ==
+           Access::deferredSend());
+    Access::ageBacklog(backlog_progress, std::chrono::milliseconds(900));
+    assert(Access::evaluateBacklog(backlog_progress, 3) ==
+           Access::deferredSend());
+    Access::ageBacklog(backlog_progress, std::chrono::milliseconds(900));
+    assert(Access::evaluateBacklog(backlog_progress, 3) ==
+           Access::deferredSend());
+    assert(!Access::dataChannelFailed(backlog_progress));
 
     return 0;
 }

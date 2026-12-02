@@ -924,8 +924,47 @@ void PeerManager::commitSequencedInputResult(int result) {
     }
 }
 
+int PeerManager::evaluateInputBacklog(int unacked_chunks) {
+    if (unacked_chunks < kMaxUnackedSctpChunks) {
+        last_unacked_chunks_ = std::max(unacked_chunks, 0);
+        last_input_backlog_progress_ = {};
+        return 0;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    if (last_input_backlog_progress_.time_since_epoch().count() == 0 ||
+        unacked_chunks < last_unacked_chunks_) {
+        last_input_backlog_progress_ = now;
+    }
+    last_unacked_chunks_ = unacked_chunks;
+    if (now - last_input_backlog_progress_ >= kMaxInputBacklogStall) {
+        markDataChannelFailed("sctp-input-backlog-stalled",
+                              OutboundType::InputLatest,
+                              kInputSendDeferred,
+                              1,
+                              true);
+    }
+    return kInputSendDeferred;
+}
+
+void PeerManager::discardOutboundCommand(const OutboundCommand& command) {
+    std::lock_guard<std::mutex> lock(outbound_mutex_);
+    auto queued = std::find_if(
+        outbound_commands_.begin(), outbound_commands_.end(),
+        [&command](const OutboundCommand& candidate) {
+            return candidate.id == command.id;
+        });
+    if (queued != outbound_commands_.end()) {
+        outbound_commands_.erase(queued);
+    }
+}
+
 int PeerManager::sendInputCommand(const OutboundCommand& command) {
     if (!pc_) return -1;
+    if (command.type != OutboundType::InputReliable) {
+        const int deferred = evaluateInputBacklog(
+            peer_connection_sctp_unacked_chunks(pc_));
+        if (deferred != 0) return deferred;
+    }
     std::vector<uint8_t> packet;
     if (!prepareSequencedInputPayload(command, packet)) return -1;
 
@@ -956,7 +995,10 @@ void PeerManager::drainOutboundCommands(
         }
         if (command.expires_at.time_since_epoch().count() != 0 &&
             std::chrono::steady_clock::now() >= command.expires_at) {
-            completeOutboundCommand(command, 0, false);
+            // Local TTL expiry is not an SCTP acknowledgement. Reporting it
+            // as success cleared the failure streak and let a full send
+            // buffer stall controller input until the stream was restarted.
+            discardOutboundCommand(command);
             logOutboundDrop("expired", command.type);
             continue;
         }
@@ -1011,6 +1053,11 @@ void PeerManager::drainOutboundCommands(
 bool PeerManager::completeOutboundCommand(const OutboundCommand& command,
                                           int result,
                                           bool data_channel_connected) {
+    if (result == kInputSendDeferred) {
+        discardOutboundCommand(command);
+        logOutboundDrop("input_coalesced", command.type, result);
+        return false;
+    }
     const auto now = std::chrono::steady_clock::now();
     const bool recoverable =
         isRecoverableSctpSendError(result, data_channel_connected);
@@ -1071,9 +1118,12 @@ void PeerManager::observeSctpSendResult(OutboundType type,
                                         int result,
                                         uint32_t attempts,
                                         bool data_channel_connected) {
+    if (result == kInputSendDeferred) return;
     if (result >= 0) {
         consecutive_sctp_send_failures_ = 0;
         first_sctp_send_failure_ = {};
+        last_unacked_chunks_ = 0;
+        last_input_backlog_progress_ = {};
         return;
     }
     const bool recoverable =
@@ -1131,6 +1181,8 @@ void PeerManager::resetDataChannelHealth() {
     data_channel_failure_event_ = false;
     consecutive_sctp_send_failures_ = 0;
     first_sctp_send_failure_ = {};
+    last_unacked_chunks_ = 0;
+    last_input_backlog_progress_ = {};
 }
 
 void PeerManager::clearOutboundCommands() {

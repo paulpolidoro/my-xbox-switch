@@ -278,3 +278,81 @@ diff --git a/src/sctp.h b/src/sctp.h
 +                             uint32_t reliability_parameter);
  
  void sctp_onmessage(Sctp* sctp, void (*onmessage)(char* msg, size_t len, void* userdata, uint16_t sid));
+diff --git a/src/peer_connection.c b/src/peer_connection.c
+index 665b1eb..587e8f6 100644
+--- a/src/peer_connection.c
++++ b/src/peer_connection.c
+@@ -613,6 +613,13 @@ int peer_connection_is_datachannel_connected(PeerConnection* pc) {
+   return pc && sctp_is_connected(&pc->sctp);
+ }
+ 
++int peer_connection_sctp_unacked_chunks(PeerConnection* pc) {
++  if (!pc) {
++    return 0;
++  }
++  return sctp_unacked_data(&pc->sctp);
++}
++
+ int peer_connection_get_last_send_error(PeerConnection* pc) {
+   return pc ? agent_last_send_error(&pc->agent) : 0;
+ }
+diff --git a/src/peer_connection.h b/src/peer_connection.h
+index b923d3f..a93bd5a 100644
+--- a/src/peer_connection.h
++++ b/src/peer_connection.h
+@@ -171,6 +171,8 @@ int peer_connection_is_transient_send_error(int result);
+ 
+ int peer_connection_is_datachannel_connected(PeerConnection* pc);
+ 
++int peer_connection_sctp_unacked_chunks(PeerConnection* pc);
++
+ int peer_connection_get_last_send_error(PeerConnection* pc);
+ 
+ void peer_connection_set_media_enabled(PeerConnection* pc, int enabled);
+diff --git a/src/sctp.c b/src/sctp.c
+index 594f21d..78776ea 100644
+--- a/src/sctp.c
++++ b/src/sctp.c
+@@ -854,6 +854,26 @@ int sctp_is_connected(Sctp* sctp) {
+   return sctp->connected;
+ }
+ 
++int sctp_unacked_data(Sctp* sctp) {
++#if CONFIG_USE_USRSCTP
++  struct sctp_status status;
++  socklen_t len = sizeof(status);
++
++  if (!sctp || !sctp->sock || !sctp->connected) {
++    return 0;
++  }
++  memset(&status, 0, sizeof(status));
++  if (usrsctp_getsockopt(sctp->sock, IPPROTO_SCTP, SCTP_STATUS,
++                         &status, &len) < 0) {
++    return -1;
++  }
++  return status.sstat_unackdata;
++#else
++  (void)sctp;
++  return 0;
++#endif
++}
++
+ void sctp_onmessage(Sctp* sctp, void (*onmessage)(char* msg, size_t len, void* userdata, uint16_t sid)) {
+   sctp->onmessage = onmessage;
+ }
+diff --git a/src/sctp.h b/src/sctp.h
+index 6aa486a..a2096ed 100644
+--- a/src/sctp.h
++++ b/src/sctp.h
+@@ -183,6 +183,11 @@ void sctp_usrsctp_deinit();
+ 
+ int sctp_is_connected(Sctp* sctp);
+ 
++// Number of DATA chunks accepted by the association but not yet acknowledged.
++// Zero means the custom stack has no queued send backlog. Negative means the
++// usrsctp query failed.
++int sctp_unacked_data(Sctp* sctp);
++
+ void sctp_incoming_data(Sctp* sctp, char* buf, size_t len);
+ 
+ int sctp_outgoing_data(Sctp* sctp, char* buf, size_t len, SctpDataPpid ppid, uint16_t sid);

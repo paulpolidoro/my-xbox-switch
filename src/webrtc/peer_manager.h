@@ -187,6 +187,14 @@ private:
     static constexpr size_t kMaxOutboundPayloadBytes = 1024;
     static constexpr uint8_t kMaxPliSendAttempts = 3;
     static constexpr std::chrono::milliseconds kInputTransitionTtl{50};
+    // usrsctp reports this when a replaceable input report is held back so a
+    // stalled association cannot queue seconds of stale controller state.
+    static constexpr int kInputSendDeferred = -3;
+    // Input reports are complete snapshots. Keep at most a couple of
+    // unacknowledged SCTP chunks so a slow link sheds old state instead of
+    // delivering it ahead of the buttons the player is holding now.
+    static constexpr int kMaxUnackedSctpChunks = 2;
+    static constexpr std::chrono::milliseconds kMaxInputBacklogStall{3000};
     PeerConnection* pc_ = nullptr;
     PeerCallbacks callbacks_;
     std::atomic<bool> connected_{false};
@@ -269,6 +277,8 @@ private:
     std::atomic<bool> data_channel_failure_event_{false};
     uint32_t consecutive_sctp_send_failures_ = 0;
     std::chrono::steady_clock::time_point first_sctp_send_failure_{};
+    int last_unacked_chunks_ = 0;
+    std::chrono::steady_clock::time_point last_input_backlog_progress_{};
     std::atomic<uint32_t> outbound_drop_events_{0};
 
     bool enqueueData(OutboundType type,
@@ -287,6 +297,8 @@ private:
                                  bool data_channel_connected);
     int sendOutboundCommand(const OutboundCommand& command);
     int sendInputCommand(const OutboundCommand& command);
+    int evaluateInputBacklog(int unacked_chunks);
+    void discardOutboundCommand(const OutboundCommand& command);
     bool prepareSequencedInputPayload(const OutboundCommand& command,
                                       std::vector<uint8_t>& packet) const;
     void commitSequencedInputResult(int result);

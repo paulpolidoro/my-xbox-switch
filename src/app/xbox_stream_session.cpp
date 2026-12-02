@@ -1145,8 +1145,18 @@ void XboxStreamSession::runLoop(StreamProfile profile,
             request_fresh_reconnect("data-channel-send-failure");
         }
         const bool connected = transport_.isConnected();
-        if (!connected && input_delivery_ready_.exchange(false)) {
+        if (!connected) {
+            if (input_delivery_ready_.exchange(false)) {
+                input_accumulator_.prepareForReconnect();
+            }
+        } else if (control_started && !reconnect_prepared &&
+                   !input_delivery_ready_.exchange(true)) {
+            // A bad link can clear this flag when ICE or the data channel
+            // blips. The same session is still running, so keep sampling.
+            // Otherwise the producer stops forever and only a new stream
+            // sends controller reports again.
             input_accumulator_.prepareForReconnect();
+            lunar::persistentEventLog("xbox-input", "input-delivery-resumed");
         }
         const auto media_stats = transport_.getMediaStats();
         const auto health_poll_now = std::chrono::steady_clock::now();

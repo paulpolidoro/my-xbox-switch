@@ -89,6 +89,14 @@ def main():
             "return EIO;" in legacy_patch,
             "the reproducible legacy patch must preserve the usrsctp output contract")
 
+    require("int sctp_unacked_data" in sctp and
+            "SCTP_STATUS" in sctp and
+            "peer_connection_sctp_unacked_chunks" in peer_connection,
+            "usrsctp must expose unacknowledged DATA chunks so input can avoid a stale send backlog")
+    require("sctp_unacked_data" in protocol_patch and
+            "peer_connection_sctp_unacked_chunks" in protocol_patch,
+            "the reproducible legacy libpeer patch must preserve the unacked-chunk query")
+
     require("usrsctp_initialized" in sctp and
             "usrsctp_finish() == 0" in sctp,
             "usrsctp global lifecycle must not double-initialize after a busy shutdown")
