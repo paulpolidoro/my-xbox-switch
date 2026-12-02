@@ -53,6 +53,11 @@ def main() -> None:
     require("src/ui/cloud_game_card.cpp" in makefile and
             "src/ui/cloud_library_model.cpp" in makefile,
             "the Switch build must include the xCloud library UI")
+    require("preserved_card_index" in source and
+            "setContentOffsetY" in source and
+            "ScrollingBehavior::NATURAL" in source and
+            "rebuildCloudList(anchor)" in source,
+            "loading more xCloud games must keep the current list position")
 
     print("xCloud home navigation tests passed")
 

@@ -9,6 +9,7 @@
 #include "grid_navigation.h"
 #include "../diagnostics.h"
 #include "../platform/network_worker.h"
+#include <algorithm>
 #include <cctype>
 #include <utility>
 #include <vector>
@@ -184,15 +185,15 @@ brls::View* MainActivity::createContentView() {
     sidebar->addView(account);
     workspace->addView(sidebar);
 
-    auto* scroll = new brls::ScrollingFrame();
-    scroll->setGrow(1.0f);
-    scroll->setBackgroundColor(p.background);
-    scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
+    content_scroll_ = new brls::ScrollingFrame();
+    content_scroll_->setGrow(1.0f);
+    content_scroll_->setBackgroundColor(p.background);
+    content_scroll_->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
     auto* root = new brls::Box(brls::Axis::COLUMN);
     root->setPadding(24, 42, 32, 42);
     root->setBackgroundColor(p.background);
-    scroll->setContentView(root);
-    workspace->addView(scroll);
+    content_scroll_->setContentView(root);
+    workspace->addView(content_scroll_);
 
     const bool can_use_console_api = ctrl_->hasCredentials();
     if (ctrl_->isMockMode()) {
@@ -648,8 +649,20 @@ void MainActivity::refreshCloudTitles() {
     rebuildCloudList();
 }
 
-void MainActivity::rebuildCloudList() {
+void MainActivity::rebuildCloudList(size_t preserved_card_index) {
     if (!console_list_ || section_ != HomeSection::Cloud) return;
+
+    const bool preserve_scroll =
+        preserved_card_index != static_cast<size_t>(-1) && content_scroll_;
+    const float saved_offset = preserve_scroll
+        ? content_scroll_->getContentOffsetY()
+        : 0.0f;
+    // Moving focus to the search button recenters a CENTERED frame at the
+    // top. Load-more keeps the current offset and only restores that mode
+    // after the previous page's last card has focus again.
+    if (preserve_scroll) {
+        content_scroll_->setScrollingBehavior(brls::ScrollingBehavior::NATURAL);
+    }
 
     cloud_poster_batch_ = PosterLoader::instance().beginBatch();
     prepareConsoleListForReplacement(
@@ -675,6 +688,10 @@ void MainActivity::rebuildCloudList() {
         setConsoleListMessage(cloud_search_query_.empty()
             ? brls::getStr("lunarnx/main/no_cloud_titles")
             : brls::getStr("lunarnx/main/no_search_matches", cloud_search_query_));
+        if (preserve_scroll) {
+            content_scroll_->setContentOffsetY(saved_offset, false);
+            content_scroll_->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
+        }
         return;
     }
 
@@ -683,6 +700,7 @@ void MainActivity::rebuildCloudList() {
         navigation_rows.push_back({cloud_search_btn_, refresh_btn_});
     }
 
+    std::vector<brls::View*> cards;
     brls::Box* row = nullptr;
     std::vector<brls::View*> navigation_row;
     for (size_t index = 0; index < view_model.items.size(); ++index) {
@@ -707,6 +725,7 @@ void MainActivity::rebuildCloudList() {
             });
         row->addView(card);
         navigation_row.push_back(card);
+        cards.push_back(card);
     }
     if (row) {
         console_list_->addView(row);
@@ -721,15 +740,24 @@ void MainActivity::rebuildCloudList() {
         more->setText(brls::getStr(
             "lunarnx/main/show_more_games",
             view_model.total_matches - view_model.items.size()));
-        more->registerClickAction([this](brls::View*) -> bool {
+        const size_t anchor = view_model.items.empty()
+            ? 0
+            : view_model.items.size() - 1;
+        more->registerClickAction([this, anchor](brls::View*) -> bool {
             cloud_visible_limit_ += kCloudPageSize;
-            rebuildCloudList();
+            rebuildCloudList(anchor);
             return true;
         });
         console_list_->addView(more);
         navigation_rows.push_back({more});
     }
     wireVerticalGridNavigation(navigation_rows);
+    if (preserve_scroll && !cards.empty()) {
+        const size_t index = std::min(preserved_card_index, cards.size() - 1);
+        brls::Application::giveFocus(cards[index]);
+        content_scroll_->setContentOffsetY(saved_offset, false);
+        content_scroll_->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
+    }
 }
 
 void MainActivity::promptCloudSearch() {

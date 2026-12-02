@@ -25,6 +25,7 @@ private:
     std::shared_ptr<std::atomic<bool>> fetching_cloud_ = std::make_shared<std::atomic<bool>>(false);
     brls::Label* gamer_tag_ = nullptr;
     brls::Label* plan_label_ = nullptr;
+    brls::ScrollingFrame* content_scroll_ = nullptr;
     brls::Box* console_list_ = nullptr;
     brls::Label* status_ = nullptr;
     brls::Button* source_my_xbox_ = nullptr;
@@ -56,7 +57,7 @@ private:
     void installStateCallback();
     void refreshConsoles();
     void refreshCloudTitles();
-    void rebuildCloudList();
+    void rebuildCloudList(size_t preserved_card_index = static_cast<size_t>(-1));
     void setHomeSection(HomeSection section);
     void highlightHomeSection();
     void updateSectionChrome();
