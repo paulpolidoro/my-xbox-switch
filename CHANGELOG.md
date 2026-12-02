@@ -2,6 +2,25 @@
 
 Notable Meu Xbox changes are recorded here by the automated release workflow.
 
+## [0.6.0](https://github.com/paulpolidoro/my-xbox-switch/compare/v0.5.2...v0.6.0) (2026-12-02)
+
+O app fica só com Remote Play e xCloud. Meu Xbox e a nuvem têm telas separadas, a biblioteca mostra os jogos do plano e a abertura valida a conta antes da tela inicial.
+
+### Features
+
+* ao abrir, mostra Iniciando enquanto a sessão salva é validada
+* a barra lateral começa em Meu Xbox e traz o xCloud com capas, nomes e busca
+* a biblioteca do xCloud lista só os jogos disponíveis no plano
+* o nome do plano aparece abaixo do gamertag
+
+### Bug Fixes
+
+* carregar mais jogos no xCloud mantém a posição da lista
+
+### Code Refactoring
+
+* o app fica só com Remote Play e xCloud
+
 ## [0.5.2](https://github.com/paulpolidoro/my-xbox-switch/compare/v0.5.1...v0.5.2) (2026-12-01)
 
 Lapidação para o release: botão Home com dois gestos, vibração de volta nas configurações e correções de sessão, cancelamento e gravação de arquivos.
