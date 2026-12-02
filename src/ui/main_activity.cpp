@@ -176,6 +176,8 @@ brls::View* MainActivity::createContentView() {
     account->addView(gamer_tag_);
     plan_label_ = makeMutedLabel("", 12);
     plan_label_->setSingleLine(true);
+    plan_label_->setWidth(214);
+    plan_label_->setHeight(16);
     plan_label_->setMarginTop(2);
     plan_label_->setVisibility(brls::Visibility::GONE);
     account->addView(plan_label_);

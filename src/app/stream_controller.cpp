@@ -379,7 +379,11 @@ std::string StreamController::fetchActiveSubscriptionName() {
         return "";
     }
     api::XboxApiClient api(http(), auth_ref.getWebToken(), auth_ref.getUserHash(), "");
-    return api.getActiveSubscriptionName(signout_requested);
+    const std::string plan = api.getActiveSubscriptionName(signout_requested);
+    if (!plan.empty() || signout_requested()) return plan;
+    auto cloud = makeApiClient(SessionType::Cloud);
+    if (!cloud) return "";
+    return cloud->getPlanNameFromCloudTitles(signout_requested);
 }
 
 std::string StreamController::getGamertag() const {

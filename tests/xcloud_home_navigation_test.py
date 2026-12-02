@@ -39,7 +39,11 @@ def main() -> None:
             'library_scope", kEntitledLibraryScope' in
                 Path("src/app/stream_controller.cpp").read_text(),
             "xCloud must keep only titles the signed-in plan can play")
-    require("plan_label_" in source and "fetchActiveSubscriptionName" in source,
+    api = Path("src/api/xbox_api_client.cpp").read_text()
+    controller = Path("src/app/stream_controller.cpp").read_text()
+    require("plan_label_" in source and "fetchActiveSubscriptionName" in source and
+            "offerName" in api and "userSubscriptions" in api and
+            "getPlanNameFromCloudTitles" in controller,
             "the sidebar must show the account plan under the gamertag")
     require('console_subtitle": "Jogue no seu próprio console"' in
                 Path("romfs/i18n/pt-BR/lunarnx.json").read_text() and

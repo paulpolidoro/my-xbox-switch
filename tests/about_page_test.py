@@ -33,10 +33,11 @@ require('"paulpolidoro"' in ABOUT and "LunarNX Team" not in ABOUT and
         'https://github.com/thinkzhou/LunarNX' in ABOUT and
         "QrCodeView" in ABOUT and "makeQrCode(kRepositoryUrl)" in ABOUT,
         "About project tab must identify paulpolidoro and prominently expose the repository")
-require('"chiaki-ng"' in ABOUT and '"Borealis"' in ABOUT and
+require('"chiaki-ng"' not in ABOUT and '"PS4 / PS5"' not in ABOUT and
+        '"Borealis"' in ABOUT and
         '"libpeer"' in ABOUT and '"FFmpeg"' in ABOUT and
         "AGPL-3.0-only-OpenSSL" in ABOUT,
-        "About project tab must retain dependency URL and license attribution")
+        "About project tab must keep Xbox and xCloud attribution without PlayStation")
 require("makeDependencyTile" not in ABOUT and
         '"XStreaming"' in ABOUT and '"github.com/Geocld/XStreaming"' in ABOUT and
         '"PeaSyo"' in ABOUT and '"github.com/Geocld/PeaSyo"' in ABOUT and

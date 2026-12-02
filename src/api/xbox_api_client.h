@@ -79,6 +79,8 @@ public:
     std::vector<CloudTitle> getCloudTitles(HttpClient::CancelCallback cancel = {});
     // Active Xbox subscription display name, such as "Xbox Game Pass Ultimate".
     std::string getActiveSubscriptionName(HttpClient::CancelCallback cancel = {});
+    // Plan name from userSubscriptions on the account's recent cloud titles.
+    std::string getPlanNameFromCloudTitles(HttpClient::CancelCallback cancel = {});
     // XStreaming-aligned library: /v2/titles + official productIds + catalog hydration.
     // recent_out optional: recent titles resolved against the full library.
     std::vector<CloudTitle> getHydratedCloudLibrary(

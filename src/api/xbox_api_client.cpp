@@ -281,6 +281,123 @@ std::vector<XboxConsole> parseXccsConsoleList(const std::string& body, std::stri
     return consoles;
 }
 
+std::string lowerCopy(std::string value) {
+    std::transform(value.begin(), value.end(), value.begin(),
+        [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+    return value;
+}
+
+std::string upperCopy(std::string value) {
+    std::transform(value.begin(), value.end(), value.begin(),
+        [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
+    return value;
+}
+
+int planRank(const std::string& name) {
+    const std::string lower = lowerCopy(name);
+    if (lower.find("ultimate") != std::string::npos) return 0;
+    if (lower.find("premium") != std::string::npos) return 1;
+    if (lower.find("standard") != std::string::npos) return 2;
+    if (lower.find("game pass") != std::string::npos ||
+        lower.find("gamepass") != std::string::npos) return 3;
+    if (lower.find("gold") != std::string::npos ||
+        lower.find("essential") != std::string::npos) return 4;
+    return 5;
+}
+
+bool subscriptionStateActive(const std::string& state) {
+    const std::string lower = lowerCopy(state);
+    return lower.empty() || lower == "active" || lower == "enabled" ||
+        lower == "infreetrial" || lower == "in-free-trial" ||
+        lower == "grace" || lower == "ingrace";
+}
+
+std::string planNameFromCode(const std::string& raw) {
+    const std::string code = upperCopy(raw);
+    if (code.empty()) return "";
+    if (code.find("ULTIMATE") != std::string::npos ||
+        code == "CFQ7TTC0KHS0" || code == "CFQ7TTC0P85B" ||
+        code == "XGPU" || code == "CALLISTO") {
+        return "Xbox Game Pass Ultimate";
+    }
+    if (code.find("PREMIUM") != std::string::npos) return "Xbox Game Pass Premium";
+    if (code.find("STANDARD") != std::string::npos) return "Xbox Game Pass Standard";
+    if (code.find("ESSENTIAL") != std::string::npos) return "Xbox Game Pass Essential";
+    if (code == "CFQ7TTC0KGQ8" || code.find("PCGP") != std::string::npos ||
+        code.find("XGPPC") != std::string::npos) {
+        return "PC Game Pass";
+    }
+    if (code.find("GOLD") != std::string::npos) return "Xbox Live Gold";
+    if (code == "CFQ7TTC0K6L8" || code == "XGP" || code == "GP" ||
+        code.find("GAMEPASS") != std::string::npos ||
+        code.find("GAME PASS") != std::string::npos) {
+        return "Xbox Game Pass";
+    }
+    return "";
+}
+
+void considerPlan(std::string& best_name, int& best_rank, const std::string& name) {
+    if (name.empty()) return;
+    const int rank = planRank(name);
+    if (best_name.empty() || rank < best_rank) {
+        best_name = name;
+        best_rank = rank;
+    }
+}
+
+std::string subscriptionItemName(cJSON* item) {
+    if (!item || !cJSON_IsObject(item)) return "";
+    const char* keys[] = {
+        "offerName", "subscriptionName", "name", "title",
+        "productTitle", "friendlyName", "displayName",
+    };
+    for (const char* key : keys) {
+        const std::string name = jsonString(item, key);
+        if (!name.empty()) return name;
+    }
+    std::string offer = jsonString(item, "offerId");
+    if (offer.empty()) offer = jsonString(item, "productId");
+    return planNameFromCode(offer);
+}
+
+std::string bestPlanInSubscriptionArray(cJSON* items) {
+    if (!items || !cJSON_IsArray(items)) return "";
+    std::string best_name;
+    int best_rank = 100;
+    const int count = cJSON_GetArraySize(items);
+    for (int i = 0; i < count; ++i) {
+        cJSON* item = cJSON_GetArrayItem(items, i);
+        if (!item || !cJSON_IsObject(item)) continue;
+        std::string state = jsonString(item, "state");
+        if (state.empty()) state = jsonString(item, "status");
+        if (!subscriptionStateActive(state)) continue;
+        considerPlan(best_name, best_rank, subscriptionItemName(item));
+    }
+    return best_name;
+}
+
+std::string bestPlanInCloudResults(cJSON* results) {
+    if (!results || !cJSON_IsArray(results)) return "";
+    std::string best_name;
+    int best_rank = 100;
+    const int count = cJSON_GetArraySize(results);
+    for (int i = 0; i < count; ++i) {
+        cJSON* item = cJSON_GetArrayItem(results, i);
+        cJSON* details = item ? cJSON_GetObjectItem(item, "details") : nullptr;
+        if (!details || !cJSON_IsObject(details)) continue;
+        cJSON* subs = cJSON_GetObjectItem(details, "userSubscriptions");
+        if (!subs || !cJSON_IsArray(subs)) continue;
+        const int n = cJSON_GetArraySize(subs);
+        for (int s = 0; s < n; ++s) {
+            cJSON* code = cJSON_GetArrayItem(subs, s);
+            if (code && cJSON_IsString(code) && code->valuestring) {
+                considerPlan(best_name, best_rank, planNameFromCode(code->valuestring));
+            }
+        }
+    }
+    return best_name;
+}
+
 } // namespace
 
 XboxApiClient::XboxApiClient(HttpClient& http, const std::string& web_token,
@@ -1069,75 +1186,64 @@ std::string XboxApiClient::getActiveSubscriptionName(HttpClient::CancelCallback 
     std::map<std::string, std::string> headers;
     headers["Authorization"] = "XBL3.0 x=" + user_hash_ + ";" + web_token_;
     headers["Accept"] = "application/json";
-    headers["x-xbl-contract-version"] = "7";
-    const std::string url = "https://subscription.mgt.xboxlive.com/subscriptions";
-    auto resp = http_.get(url, headers, cancel);
-    traceXboxResponse("subscriptions", url, resp);
-    if (resp.status_code != 200 || resp.body.empty()) {
-        last_error_ = resp.network_error
-            ? "Could not load the Xbox subscription."
-            : "Xbox subscription request failed. HTTP " +
-                std::to_string(resp.status_code) + ".";
-        lunar::diagnosticLog("xbox-api", "Subscription lookup failed status=%d",
-                             resp.status_code);
-        return "";
-    }
-
-    cJSON* root = cJSON_Parse(resp.body.c_str());
-    if (!root) {
-        last_error_ = "Could not parse the Xbox subscription response.";
-        return "";
-    }
-    cJSON* items = cJSON_GetObjectItem(root, "items");
-    if (!items || !cJSON_IsArray(items)) items = cJSON_IsArray(root) ? root : nullptr;
-
-    auto rank_plan = [](const std::string& name) {
-        std::string lower = name;
-        std::transform(lower.begin(), lower.end(), lower.begin(),
-            [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-        if (lower.find("ultimate") != std::string::npos) return 0;
-        if (lower.find("premium") != std::string::npos) return 1;
-        if (lower.find("standard") != std::string::npos) return 2;
-        if (lower.find("game pass") != std::string::npos ||
-            lower.find("gamepass") != std::string::npos) return 3;
-        if (lower.find("gold") != std::string::npos ||
-            lower.find("essential") != std::string::npos) return 4;
-        return 5;
+    const char* urls[] = {
+        "https://subscription.mgt.xboxlive.com/subscriptions",
+        "https://eds.xboxlive.com/users/me/subscriptions",
     };
-    auto is_active = [](const std::string& state) {
-        std::string lower = state;
-        std::transform(lower.begin(), lower.end(), lower.begin(),
-            [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-        return lower.empty() || lower == "active" || lower == "enabled" ||
-            lower == "infreetrial" || lower == "in-free-trial" ||
-            lower == "grace" || lower == "ingrace";
-    };
-
-    std::string best_name;
-    int best_rank = 100;
-    if (items && cJSON_IsArray(items)) {
-        const int count = cJSON_GetArraySize(items);
-        for (int i = 0; i < count; ++i) {
-            cJSON* item = cJSON_GetArrayItem(items, i);
-            if (!item) continue;
-            std::string state = jsonString(item, "state");
-            if (state.empty()) state = jsonString(item, "status");
-            if (!is_active(state)) continue;
-            std::string name = jsonString(item, "subscriptionName");
-            if (name.empty()) name = jsonString(item, "name");
-            if (name.empty()) name = jsonString(item, "title");
-            if (name.empty()) continue;
-            const int rank = rank_plan(name);
-            if (best_name.empty() || rank < best_rank) {
-                best_name = name;
-                best_rank = rank;
+    const char* versions[] = {"1", "7"};
+    for (const char* url : urls) {
+        for (const char* version : versions) {
+            headers["x-xbl-contract-version"] = version;
+            auto resp = http_.get(url, headers, cancel);
+            traceXboxResponse("subscriptions", url, resp);
+            if (resp.status_code != 200 || resp.body.empty()) {
+                lunar::diagnosticLog("xbox-api",
+                                     "Subscription lookup failed status=%d version=%s",
+                                     resp.status_code, version);
+                continue;
+            }
+            cJSON* root = cJSON_Parse(resp.body.c_str());
+            if (!root) continue;
+            cJSON* items = cJSON_GetObjectItem(root, "items");
+            if (!items) items = cJSON_GetObjectItem(root, "subscriptions");
+            if (!items && cJSON_IsArray(root)) items = root;
+            const std::string name = bestPlanInSubscriptionArray(items);
+            cJSON_Delete(root);
+            if (!name.empty()) {
+                lunar::diagnosticLog("xbox-api", "Active subscription=%s", name.c_str());
+                return name;
             }
         }
     }
+    last_error_ = "Could not load the Xbox subscription.";
+    lunar::diagnosticLog("xbox-api", "Active subscription=(none)");
+    return "";
+}
+
+std::string XboxApiClient::getPlanNameFromCloudTitles(HttpClient::CancelCallback cancel) {
+    if (gssv_token_.empty() || base_url_.empty()) return "";
+    const std::string url = base_url_ + "/v2/titles/mru?mr=8";
+    std::map<std::string, std::string> headers;
+    headers["Accept"] = "application/json";
+    headers["Authorization"] = "Bearer " + gssv_token_;
+    auto resp = http_.get(url, headers, cancel);
+    traceXboxResponse("subscription-mru", url, resp);
+    if (resp.status_code != 200 || resp.body.empty()) {
+        lunar::diagnosticLog("xbox-api", "Cloud plan lookup failed status=%d",
+                             resp.status_code);
+        return "";
+    }
+    cJSON* root = cJSON_Parse(resp.body.c_str());
+    if (!root) return "";
+    cJSON* results = cJSON_GetObjectItem(root, "results");
+    if (!results && cJSON_IsArray(root)) results = root;
+    const std::string name = bestPlanInCloudResults(results);
     cJSON_Delete(root);
-    lunar::diagnosticLog("xbox-api", "Active subscription=%s",
-                         best_name.empty() ? "(none)" : best_name.c_str());
-    return best_name;
+    if (!name.empty()) {
+        lunar::diagnosticLog("xbox-api", "Active subscription from cloud=%s",
+                             name.c_str());
+    }
+    return name;
 }
 
 std::vector<std::string> XboxApiClient::loadOfficialProductIds() const {

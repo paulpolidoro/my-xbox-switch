@@ -598,9 +598,6 @@ brls::View* AboutActivity::makeProjectTab() {
     auto* cloud = makeBadge("xCloud");
     cloud->setMarginLeft(6);
     badges->addView(cloud);
-    auto* playstation = makeBadge("PS4 / PS5");
-    playstation->setMarginLeft(6);
-    badges->addView(playstation);
     overview->addView(badges);
     project->addView(overview);
 
@@ -632,8 +629,6 @@ brls::View* AboutActivity::makeProjectTab() {
         "PeaSyo", "github.com/Geocld/PeaSyo"));
     project->addView(makeDependencyRow(
         "Moonlight-Switch", "github.com/XITRIX/Moonlight-Switch"));
-    project->addView(makeDependencyRow(
-        "chiaki-ng", "github.com/chiaki-ng/chiaki-ng"));
     project->addView(makeDependencyRow(
         "Borealis", "github.com/XITRIX/borealis"));
     project->addView(makeDependencyRow(
