@@ -77,6 +77,8 @@ public:
     // Cloud title catalog (requires cloud base_url + cloud gsToken)
     std::vector<CloudTitle> getRecentCloudTitles(HttpClient::CancelCallback cancel = {});
     std::vector<CloudTitle> getCloudTitles(HttpClient::CancelCallback cancel = {});
+    // Active Xbox subscription display name, such as "Xbox Game Pass Ultimate".
+    std::string getActiveSubscriptionName(HttpClient::CancelCallback cancel = {});
     // XStreaming-aligned library: /v2/titles + official productIds + catalog hydration.
     // recent_out optional: recent titles resolved against the full library.
     std::vector<CloudTitle> getHydratedCloudLibrary(

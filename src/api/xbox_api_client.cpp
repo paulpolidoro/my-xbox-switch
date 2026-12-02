@@ -1032,21 +1032,112 @@ std::vector<CloudTitle> XboxApiClient::parseCloudTitleList(const std::string& bo
             title.title_id = jsonString(item, "titleId");
             if (title.title_id.empty()) title.title_id = jsonString(item, "TitleId");
             cJSON* details = cJSON_GetObjectItem(item, "details");
+            bool entitlement_known = false;
+            bool entitled = true;
             if (details && cJSON_IsObject(details)) {
                 title.product_id = jsonString(details, "productId");
                 if (title.product_id.empty()) title.product_id = jsonString(details, "ProductId");
+                cJSON* flag = cJSON_GetObjectItem(details, "hasEntitlement");
+                if (flag && cJSON_IsBool(flag)) {
+                    entitlement_known = true;
+                    entitled = cJSON_IsTrue(flag);
+                }
             }
             if (title.product_id.empty()) title.product_id = jsonString(item, "productId");
             if (!title.product_id.empty()) title.product_id = normalizeProductId(title.product_id);
             title.name = jsonString(item, "name");
             if (title.name.empty()) title.name = jsonString(item, "ProductTitle");
             if (title.title_id.empty() && title.product_id.empty()) continue;
+            // /v2/titles lists the whole cloud catalog. hasEntitlement is the
+            // signed-in account's access, so games outside the plan stay out.
+            if (entitlement_known && !entitled) continue;
             if (title.name.empty()) title.name = !title.title_id.empty() ? title.title_id : title.product_id;
             titles.push_back(std::move(title));
         }
     }
     cJSON_Delete(root);
     return titles;
+}
+
+std::string XboxApiClient::getActiveSubscriptionName(HttpClient::CancelCallback cancel) {
+    last_error_.clear();
+    if (web_token_.empty() || user_hash_.empty()) {
+        last_error_ = "No Xbox web token for subscription lookup.";
+        return "";
+    }
+
+    std::map<std::string, std::string> headers;
+    headers["Authorization"] = "XBL3.0 x=" + user_hash_ + ";" + web_token_;
+    headers["Accept"] = "application/json";
+    headers["x-xbl-contract-version"] = "7";
+    const std::string url = "https://subscription.mgt.xboxlive.com/subscriptions";
+    auto resp = http_.get(url, headers, cancel);
+    traceXboxResponse("subscriptions", url, resp);
+    if (resp.status_code != 200 || resp.body.empty()) {
+        last_error_ = resp.network_error
+            ? "Could not load the Xbox subscription."
+            : "Xbox subscription request failed. HTTP " +
+                std::to_string(resp.status_code) + ".";
+        lunar::diagnosticLog("xbox-api", "Subscription lookup failed status=%d",
+                             resp.status_code);
+        return "";
+    }
+
+    cJSON* root = cJSON_Parse(resp.body.c_str());
+    if (!root) {
+        last_error_ = "Could not parse the Xbox subscription response.";
+        return "";
+    }
+    cJSON* items = cJSON_GetObjectItem(root, "items");
+    if (!items || !cJSON_IsArray(items)) items = cJSON_IsArray(root) ? root : nullptr;
+
+    auto rank_plan = [](const std::string& name) {
+        std::string lower = name;
+        std::transform(lower.begin(), lower.end(), lower.begin(),
+            [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        if (lower.find("ultimate") != std::string::npos) return 0;
+        if (lower.find("premium") != std::string::npos) return 1;
+        if (lower.find("standard") != std::string::npos) return 2;
+        if (lower.find("game pass") != std::string::npos ||
+            lower.find("gamepass") != std::string::npos) return 3;
+        if (lower.find("gold") != std::string::npos ||
+            lower.find("essential") != std::string::npos) return 4;
+        return 5;
+    };
+    auto is_active = [](const std::string& state) {
+        std::string lower = state;
+        std::transform(lower.begin(), lower.end(), lower.begin(),
+            [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        return lower.empty() || lower == "active" || lower == "enabled" ||
+            lower == "infreetrial" || lower == "in-free-trial" ||
+            lower == "grace" || lower == "ingrace";
+    };
+
+    std::string best_name;
+    int best_rank = 100;
+    if (items && cJSON_IsArray(items)) {
+        const int count = cJSON_GetArraySize(items);
+        for (int i = 0; i < count; ++i) {
+            cJSON* item = cJSON_GetArrayItem(items, i);
+            if (!item) continue;
+            std::string state = jsonString(item, "state");
+            if (state.empty()) state = jsonString(item, "status");
+            if (!is_active(state)) continue;
+            std::string name = jsonString(item, "subscriptionName");
+            if (name.empty()) name = jsonString(item, "name");
+            if (name.empty()) name = jsonString(item, "title");
+            if (name.empty()) continue;
+            const int rank = rank_plan(name);
+            if (best_name.empty() || rank < best_rank) {
+                best_name = name;
+                best_rank = rank;
+            }
+        }
+    }
+    cJSON_Delete(root);
+    lunar::diagnosticLog("xbox-api", "Active subscription=%s",
+                         best_name.empty() ? "(none)" : best_name.c_str());
+    return best_name;
 }
 
 std::vector<std::string> XboxApiClient::loadOfficialProductIds() const {
@@ -1350,45 +1441,15 @@ std::vector<CloudTitle> XboxApiClient::getHydratedCloudLibrary(
         product_ids.push_back(key);
     }
 
-    // Official product expansion is expensive on Switch/emulator networks.
-    // Only expand when the account library is still small.
-    std::vector<std::string> official;
-    if (catalog_base_url_.empty() && !used_recent_fallback && product_ids.size() < 80) {
-        official = loadOfficialProductIds();
-        if (official.empty()) {
-            const std::string titles_url = constants::XSTREAMING_TITLES_JSON_URL;
-            auto resp = http_.get(titles_url, {{"Accept", "application/json"}}, cancel);
-            if (resp.status_code == 200) {
-                cJSON* root = cJSON_Parse(resp.body.c_str());
-                if (root) {
-                    cJSON* products = cJSON_GetObjectItem(root, "Products");
-                    if (products && cJSON_IsArray(products)) {
-                        const int count = cJSON_GetArraySize(products);
-                        for (int i = 0; i < count; ++i) {
-                            cJSON* item = cJSON_GetArrayItem(products, i);
-                            if (item && cJSON_IsString(item) && item->valuestring) {
-                                official.push_back(normalizeProductId(item->valuestring));
-                            }
-                        }
-                    }
-                    cJSON_Delete(root);
-                }
-            }
-        }
-        std::set<std::string> seen(product_ids.begin(), product_ids.end());
-        for (const auto& id : official) {
-            if (seen.insert(id).second) product_ids.push_back(id);
-        }
-    } else if (!used_recent_fallback && product_ids.size() >= 80) {
-        lunar::diagnosticLog("xbox-api",
-                             "Skipping official titles expansion; account library already large count=%zu",
-                             product_ids.size());
-    }
+    // The entitled /v2/titles list is the account library. Do not mix in the
+    // public xCloud catalog, which includes games outside the user's plan.
+    lunar::diagnosticLog("xbox-api",
+                         "Hydrating entitled cloud library count=%zu",
+                         product_ids.size());
 
-    // Prioritize the cards the user sees first. One catalog request can hydrate
-    // up to 100 products, so recent, new, and the first library row fit in a
-    // bounded 80-title request without hydrating the complete 2k+ catalog.
-    constexpr size_t kMaxCatalogHydrate = 80;
+    // One catalog request hydrates up to 100 products. Cover the plan library
+    // without walking the full 2000+ cloud catalog.
+    constexpr size_t kMaxCatalogHydrate = 500;
     std::vector<std::string> hydrate_ids;
     hydrate_ids.reserve(std::min(product_ids.size(), kMaxCatalogHydrate));
     std::set<std::string> hydrate_seen;
@@ -1400,7 +1461,11 @@ std::vector<CloudTitle> XboxApiClient::getHydratedCloudLibrary(
         }
     };
     for (const auto& title : recent_raw) append_hydrate_id(title.product_id);
-    for (const auto& id : new_ids) append_hydrate_id(id);
+    for (const auto& id : new_ids) {
+        if (v2_by_product.count(normalizeProductId(id)) != 0) {
+            append_hydrate_id(id);
+        }
+    }
     for (const auto& id : product_ids) append_hydrate_id(id);
     if (product_ids.size() > hydrate_ids.size()) {
         lunar::diagnosticLog("xbox-api",

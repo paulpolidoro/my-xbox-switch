@@ -362,6 +362,26 @@ void StreamController::signOut() {
     signing_out_ = false;
 }
 
+std::string StreamController::fetchActiveSubscriptionName() {
+    if (mock_mode_.load() || signing_out_.load() ||
+        lunar::platform::networkWorkersShuttingDown()) {
+        return "";
+    }
+    auto signout_requested = [this]() {
+        return signing_out_.load() ||
+            lunar::platform::networkWorkersShuttingDown();
+    };
+    auto& auth_ref = auth();
+    if (signout_requested() ||
+        !auth_ref.refreshTokensIfNeeded(signout_requested) ||
+        !auth_ref.isAuthenticated() ||
+        signout_requested()) {
+        return "";
+    }
+    api::XboxApiClient api(http(), auth_ref.getWebToken(), auth_ref.getUserHash(), "");
+    return api.getActiveSubscriptionName(signout_requested);
+}
+
 std::string StreamController::getGamertag() const {
     return auth_ ? auth_->getGamertag() : "";
 }
@@ -701,6 +721,8 @@ void appendCloudTitleJson(cJSON* arr, const api::CloudTitle& title) {
     cJSON_AddItemToArray(arr, obj);
 }
 
+constexpr const char* kEntitledLibraryScope = "entitled";
+
 std::vector<api::CloudTitle> parseCloudTitleArray(cJSON* arr) {
     std::vector<api::CloudTitle> out;
     if (!arr || !cJSON_IsArray(arr)) return out;
@@ -777,6 +799,15 @@ bool StreamController::loadCloudLibraryCache(bool allow_stale) {
         cJSON_Delete(root);
         return false;
     }
+    cJSON* scope = cJSON_GetObjectItem(root, "library_scope");
+    const bool entitled_scope = scope && cJSON_IsString(scope) && scope->valuestring &&
+        std::strcmp(scope->valuestring, kEntitledLibraryScope) == 0;
+    if (!entitled_scope) {
+        lunar::diagnosticLog("stream-controller",
+                             "Ignoring cloud cache built from the full catalog");
+        cJSON_Delete(root);
+        return false;
+    }
 
     auto library = parseCloudTitleArray(cJSON_GetObjectItem(root, "library"));
     auto recent = parseCloudTitleArray(cJSON_GetObjectItem(root, "recent"));
@@ -816,6 +847,7 @@ void StreamController::saveCloudLibraryCache() const {
             std::chrono::system_clock::now().time_since_epoch()).count());
     cJSON_AddNumberToObject(root, "cache_time_ms", now_ms);
     cJSON_AddStringToObject(root, "locale", locale.c_str());
+    cJSON_AddStringToObject(root, "library_scope", kEntitledLibraryScope);
     cJSON* lib_arr = cJSON_CreateArray();
     cJSON* recent_arr = cJSON_CreateArray();
     cJSON* new_arr = cJSON_CreateArray();

@@ -47,6 +47,7 @@ public:
     void signOut();
     std::string getAuthError() const;
     std::string getGamertag() const;
+    std::string fetchActiveSubscriptionName();
     std::string getAuthCode() const;
     std::string getAuthUrl() const;
 
