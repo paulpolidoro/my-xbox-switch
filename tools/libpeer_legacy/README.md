@@ -65,8 +65,13 @@ complete-state sample, reliable commands use a 250 ms retry budget, and only a
 confirmed SCTP closure or an exhausted failure budget rebuilds the session.
 
 Switch builds use the full usrsctp stack, including SACK processing,
-retransmission, congestion control, and PR-SCTP Forward TSN support. The input
-DCEP OPEN is advertised as unordered with zero retransmissions, matching
+retransmission, congestion control, and PR-SCTP Forward TSN support. The
+association overrides usrsctp's 1000 ms retransmission floor with an initial
+RTO of 300 ms, a minimum of 120 ms, and a maximum of 800 ms. Ordered gamepad
+reports otherwise stop for a full second after a single lost SCTP packet while
+RTP video continues.
+
+The input DCEP OPEN is advertised as unordered with zero retransmissions, matching
 Green-NX's realtime gamepad channel. libpeer preserves that policy by SID and
 sets `SCTP_UNORDERED` plus `SCTP_PR_SCTP_RTX` on outgoing input snapshots;
 control, message, chat, and DCEP packets remain reliable and ordered.

@@ -256,6 +256,29 @@ diff --git a/src/sctp.c b/src/sctp.c
    }
  #endif
  }
+diff --git a/src/sctp.c b/src/sctp.c
+--- a/src/sctp.c
++++ b/src/sctp.c
+@@ -750,6 +750,19 @@ int sctp_create_association(Sctp* sctp, DtlsSrtp* dtls_srtp) {
+     uint32_t nodelay = 1;
+     usrsctp_setsockopt(sock, IPPROTO_SCTP, SCTP_NODELAY, &nodelay, sizeof(nodelay));
+ 
++    // usrsctp otherwise floors retransmission at 1000 ms. Ordered gamepad
++    // input then stalls for a full second after one lost packet, while RTP
++    // video keeps flowing. These bounds let the measured RTT drive recovery.
++    struct sctp_rtoinfo rtoinfo;
++    memset(&rtoinfo, 0, sizeof(rtoinfo));
++    rtoinfo.srto_assoc_id = SCTP_FUTURE_ASSOC;
++    rtoinfo.srto_initial = 300;
++    rtoinfo.srto_min = 120;
++    rtoinfo.srto_max = 800;
++    if (usrsctp_setsockopt(sock, IPPROTO_SCTP, SCTP_RTOINFO,
++                           &rtoinfo, sizeof(rtoinfo)) < 0) {
++      LOGE("SCTP_RTOINFO failed errno=%d", errno);
++    }
+     static uint16_t event_types[] = {
+         SCTP_ASSOC_CHANGE,
+         SCTP_PEER_ADDR_CHANGE,
 diff --git a/src/sctp.h b/src/sctp.h
 --- a/src/sctp.h
 +++ b/src/sctp.h

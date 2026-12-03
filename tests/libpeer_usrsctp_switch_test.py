@@ -107,6 +107,15 @@ def main():
             "usrsctp_deregister_address(sctp);" in protocol_patch,
             "the reproducible legacy libpeer patch must preserve reconnect cleanup")
 
+    require("SCTP_RTOINFO" in sctp and
+            "srto_initial = 300" in sctp and
+            "srto_min = 120" in sctp and
+            "srto_max = 800" in sctp,
+            "ordered input retransmission must not keep usrsctp's 1000 ms floor")
+    require("SCTP_RTOINFO" in protocol_patch and
+            "srto_min = 120" in protocol_patch,
+            "the reproducible legacy libpeer patch must preserve the input RTO bounds")
+
     print("legacy Switch usrsctp tests passed")
 
 
