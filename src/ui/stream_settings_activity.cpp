@@ -279,6 +279,14 @@ StreamSettingsSnapshot loadStreamSettings() {
     if (cJSON_IsNumber(strength)) {
         settings.rumble_strength_percent = std::clamp(strength->valueint, 0, 100);
     }
+    const cJSON* show_quality =
+        cJSON_GetObjectItemCaseSensitive(root, "show_connection_quality");
+    if (cJSON_IsBool(show_quality)) {
+        settings.show_connection_quality = cJSON_IsTrue(show_quality);
+    }
+    const cJSON* show_fps =
+        cJSON_GetObjectItemCaseSensitive(root, "show_stream_fps");
+    if (cJSON_IsBool(show_fps)) settings.show_stream_fps = cJSON_IsTrue(show_fps);
     cJSON_Delete(root);
     return settings;
 }
@@ -311,6 +319,11 @@ bool saveStreamSettings(const StreamSettingsSnapshot& settings) {
     cJSON_DeleteItemFromObject(root, "rumble_strength_percent");
     cJSON_AddNumberToObject(root, "rumble_strength_percent",
                             settings.rumble_strength_percent);
+    cJSON_DeleteItemFromObject(root, "show_connection_quality");
+    cJSON_AddBoolToObject(root, "show_connection_quality",
+                          settings.show_connection_quality);
+    cJSON_DeleteItemFromObject(root, "show_stream_fps");
+    cJSON_AddBoolToObject(root, "show_stream_fps", settings.show_stream_fps);
     const bool written = writeConfig(root);
     cJSON_Delete(root);
     return written;
@@ -431,6 +444,27 @@ brls::View* StreamSettingsActivity::createContentView() {
         });
     video_card->addView(decoder);
     root->addView(video_card);
+
+    root->addView(makeSectionHeader(
+        brls::getStr("lunarnx/settings/overlay_section"),
+        brls::getStr("lunarnx/settings/overlay_section_detail")));
+    auto* overlay_card = makeUiCard();
+    overlay_card->setPadding(4, 8, 4, 8);
+    auto* show_quality = new brls::BooleanCell();
+    show_quality->init(brls::getStr("lunarnx/settings/show_connection_quality"),
+        settings_.show_connection_quality,
+        [this](bool enabled) {
+            settings_.show_connection_quality = enabled;
+        });
+    overlay_card->addView(show_quality);
+    auto* show_fps = new brls::BooleanCell();
+    show_fps->init(brls::getStr("lunarnx/settings/show_stream_fps"),
+        settings_.show_stream_fps,
+        [this](bool enabled) {
+            settings_.show_stream_fps = enabled;
+        });
+    overlay_card->addView(show_fps);
+    root->addView(overlay_card);
 
     root->addView(makeSectionHeader(
         brls::getStr("lunarnx/settings/controller_section"),

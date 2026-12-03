@@ -2,6 +2,7 @@
 #include "stream_view.h"
 #include "button_mapping_activity.h"
 #include "stream_overlay.h"
+#include "stream_hud.h"
 #include "perf_overlay.h"
 #include "stream_settings_activity.h"
 #include "ui_style.h"
@@ -9,7 +10,6 @@
 #include "../platform/network_worker.h"
 #include "../stream/media_pipeline.h"
 #include "../stream/software_video_frame.h"
-#include <switch.h>
 #include <algorithm>
 #include <chrono>
 #include <exception>
@@ -20,18 +20,20 @@ namespace lunar::ui {
 namespace {
 
 bool isExitComboPressed() {
-    PadState pad{};
-    padConfigureInput(1, HidNpadStyleSet_NpadStandard);
-    padInitializeDefault(&pad);
-    padUpdate(&pad);
-    u64 buttons = padGetButtons(&pad);
-    return (buttons & HidNpadButton_Minus) && (buttons & HidNpadButton_Plus);
+    // Borealis already sampled this frame. A second padConfigureInput here
+    // races the stream input thread and faults HID, which the system reports
+    // as the software closing because an error occurred.
+    const auto& state = brls::Application::getControllerState();
+    return state.buttons[brls::BUTTON_BACK] && state.buttons[brls::BUTTON_START];
 }
 
 constexpr float kQuickMenuEdgeWidth = 96.0f;
 constexpr float kQuickMenuSwipeDistance = 120.0f;
 constexpr auto kQuickDisconnectConfirmWindow = std::chrono::seconds(3);
 constexpr auto kSlowStreamStopThreshold = std::chrono::seconds(3);
+// Plus and Minus are dispatched as two actions in the same frame. The second
+// one must not count as the confirmation press.
+constexpr auto kExitChordEdgeWindow = std::chrono::milliseconds(150);
 
 class SoftwareVideoView : public brls::View {
 public:
@@ -237,20 +239,36 @@ brls::View* StreamView::createContentView() {
 
     // Minus + Plus: stop with double-press confirmation. Keep single Minus as Xbox View.
     auto stop_handler = [this](brls::View*) -> bool {
+        if (stop_started_.load() || terminal_stop_->load()) return true;
         if (!isExitComboPressed()) return false;
-        auto now = std::chrono::steady_clock::now();
-        const bool confirmed = exit_pending_.load() &&
-            std::chrono::duration_cast<std::chrono::seconds>(
-                now - exit_press_time_).count() < 3;
-        exit_pending_ = true;
-        updateInputOwnership();
-        if (confirmed) {
-            running_ = false;
-            stopAndReturn();
+        const auto now = std::chrono::steady_clock::now();
+        const bool pending = exit_pending_.load();
+        const bool same_chord = pending &&
+            (now - exit_press_time_) < kExitChordEdgeWindow;
+        if (!pending || same_chord) {
+            if (!pending) {
+                exit_pending_ = true;
+                exit_press_time_ = now;
+                updateInputOwnership();
+                if (confirm_box_) {
+                    confirm_box_->setVisibility(brls::Visibility::VISIBLE);
+                }
+            }
             return true;
         }
-        exit_press_time_ = now;
-        if (confirm_box_) confirm_box_->setVisibility(brls::Visibility::VISIBLE);
+        const bool confirmed =
+            std::chrono::duration_cast<std::chrono::seconds>(
+                now - exit_press_time_).count() < 3;
+        if (!confirmed) {
+            exit_press_time_ = now;
+            updateInputOwnership();
+            if (confirm_box_) {
+                confirm_box_->setVisibility(brls::Visibility::VISIBLE);
+            }
+            return true;
+        }
+        running_ = false;
+        stopAndReturn();
         return true;
     };
     root->registerAction(brls::getStr("lunarnx/stream/stop_action_plus"),
@@ -284,6 +302,21 @@ brls::View* StreamView::createContentView() {
     perf_overlay_->detach();
     perf_overlay_->setDetachedPosition(10, 76);
     root->addView(perf_overlay_);
+
+    quality_hud_ = new ConnectionQualityHud();
+    quality_hud_->detach();
+    quality_hud_->setDetachedPosition(18, 16);
+    quality_hud_->setVisibility(brls::Visibility::GONE);
+    root->addView(quality_hud_);
+
+    fps_hud_ = new StreamFpsHud();
+    fps_hud_->detach();
+    fps_hud_->setDetachedPosition(
+        brls::Application::ORIGINAL_WINDOW_WIDTH - 18 - 112, 16);
+    fps_hud_->setVisibility(brls::Visibility::GONE);
+    root->addView(fps_hud_);
+    applyCornerHudSettings();
+    showExitHintIfNeeded();
 
     // The menu remains detached and hidden until the button chord is pressed.
     quick_menu_ = new brls::Box(brls::Axis::COLUMN);
@@ -665,6 +698,26 @@ void StreamView::onResume() {
         return;
     }
     if (content_root_) brls::Application::giveFocus(content_root_);
+    applyCornerHudSettings();
+}
+
+void StreamView::applyCornerHudSettings() {
+    const auto settings = loadStreamSettings();
+    if (quality_hud_) {
+        quality_hud_->setVisibility(settings.show_connection_quality
+            ? brls::Visibility::VISIBLE : brls::Visibility::GONE);
+    }
+    if (fps_hud_) {
+        fps_hud_->setVisibility(settings.show_stream_fps
+            ? brls::Visibility::VISIBLE : brls::Visibility::GONE);
+    }
+}
+
+void StreamView::showExitHintIfNeeded() {
+    if (exit_hint_shown_) return;
+    if (runtime_->getPerfStats().video_frames.load() == 0) return;
+    exit_hint_shown_ = true;
+    brls::Application::notify(brls::getStr("lunarnx/stream/exit_hint"));
 }
 
 void StreamView::updatePerformanceVisibility() {
@@ -758,13 +811,19 @@ void StreamView::runLoop() {
             runtime_->getDefaultVideoBackend());
         std::string video_codec = stream::videoCodecOverlayName(
             runtime_->getVideoCodec());
+        const int quality_bars = static_cast<int>(
+            p.connection_quality_bars.load(std::memory_order_relaxed));
         auto alive = alive_;
-        brls::sync([alive, this, fps, res, video_backend, video_codec]() {
+        brls::sync([alive, this, fps, res, video_backend, video_codec,
+                    quality_bars]() {
             if (!alive->load()) return;
             if (overlay_) overlay_->update(fps, res, video_codec);
             if (perf_overlay_) {
                 perf_overlay_->update(fps, res, video_backend, video_codec);
             }
+            if (quality_hud_) quality_hud_->setBars(quality_bars);
+            if (fps_hud_) fps_hud_->setFps(fps);
+            showExitHintIfNeeded();
         });
 
         // Detect disconnect/error

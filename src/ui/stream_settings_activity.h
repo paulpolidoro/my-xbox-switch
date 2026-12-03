@@ -22,6 +22,8 @@ struct StreamSettingsSnapshot {
     bool dithering_enabled = false;
     bool vibration_enabled = true;
     int rumble_strength_percent = 50;
+    bool show_connection_quality = false;
+    bool show_stream_fps = false;
 };
 
 enum class StreamSettingsScope {

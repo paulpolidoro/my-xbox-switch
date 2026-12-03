@@ -261,6 +261,10 @@
   "region_central_india": "Central India",
   "region_poland": "Poland",
   "region_auto": "Auto / Native",
+  "overlay_section": "While streaming",
+  "overlay_section_detail": "Indicators drawn over the game picture",
+  "show_connection_quality": "Show connection quality",
+  "show_stream_fps": "Show FPS",
   "footer_back": "B  Back",
   "language_portuguese": "Português (Brasil)"
  },
@@ -341,6 +345,8 @@
  },
  "stream": {
   "live": "●  LIVE",
+  "exit_hint": "Press + and - to exit",
+  "fps_readout": "{0:.0f} FPS",
   "details_stop": "Swipe from right: Menu   - + Stop",
   "stop_action_plus": "Stop Stream Combo +",
   "stop_action_minus": "Stop Stream Combo −",

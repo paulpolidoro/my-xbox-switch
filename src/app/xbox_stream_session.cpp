@@ -1017,6 +1017,7 @@ void XboxStreamSession::runLoop(StreamProfile profile,
     stream::MediaHealthStats media_health{};
     uint32_t source_discontinuity_baseline = 0;
     int input_send_failure_logs = 0;
+    int published_quality_bars = -1;
     bool control_started = false;
     bool first_loop_logged = false;
     bool first_input_logged = false;
@@ -1159,6 +1160,13 @@ void XboxStreamSession::runLoop(StreamProfile profile,
             lunar::persistentEventLog("xbox-input", "input-delivery-resumed");
         }
         const auto media_stats = transport_.getMediaStats();
+        const int quality_bars =
+            webrtc::connectionQualityBars(media_stats.network_path);
+        if (quality_bars != published_quality_bars) {
+            perf_.setConnectionQualityBars(
+                static_cast<uint8_t>(std::max(0, quality_bars)));
+            published_quality_bars = quality_bars;
+        }
         const auto health_poll_now = std::chrono::steady_clock::now();
         const bool health_poll_due = health_poll_now >= next_health_poll;
         if (health_poll_due) {

@@ -79,6 +79,26 @@ require(
     "runtime->stopStream(report_disconnect);" in body,
     "a failed stop worker must finish terminal cleanup instead of reviving a cancelled stream",
 )
+combo = SOURCE[SOURCE.index("bool isExitComboPressed()"):
+               SOURCE.index("constexpr float kQuickMenuEdgeWidth")]
+combo_code = "\n".join(
+    line for line in combo.splitlines()
+    if not line.strip().startswith("//")
+)
+require(
+    "padConfigureInput" not in combo_code and
+    "padInitializeDefault" not in combo_code and
+    "getControllerState" in combo_code and "BUTTON_BACK" in combo_code and
+    "BUTTON_START" in combo_code,
+    "the exit chord must reuse Borealis input instead of reconfiguring HID",
+)
+handler = SOURCE[SOURCE.index("auto stop_handler"):
+                 SOURCE.index("root->registerAction", SOURCE.index("auto stop_handler"))]
+require(
+    "kExitChordEdgeWindow" in handler and "same_chord" in handler and
+    "stopAndReturn()" in handler,
+    "the second button of one chord must not confirm the exit",
+)
 
 for locale in ("en-US", "zh-Hans", "zh-Hant"):
     translations = json.loads(

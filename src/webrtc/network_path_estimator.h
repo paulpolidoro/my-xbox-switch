@@ -66,6 +66,38 @@ struct NetworkPathEstimate {
     uint32_t received_bitrate_kbps = 0;
 };
 
+// Four signal bars for the in-stream antenna. The observed window is used so
+// the icon follows the current second instead of the slower hysteresis state.
+// A clean Good window is four bars; any other Good window is three.
+inline int connectionQualityBars(const NetworkPathEstimate& path) {
+    if (!path.valid) {
+        const uint32_t rtt = path.raw_rtt_ms > 0
+            ? path.raw_rtt_ms : path.smoothed_rtt_ms;
+        if (rtt == 0) return 0;
+        if (rtt <= 40) return 4;
+        if (rtt <= 80) return 3;
+        if (rtt <= 150) return 2;
+        return 1;
+    }
+
+    const uint32_t excellent_inflation =
+        path.mode == NetworkPathMode::Home ? 8u : 15u;
+    const bool excellent =
+        path.observed_quality == NetworkPathQuality::Good &&
+        path.unrecovered_loss_ppm < 1000 &&
+        path.queue_drops == 0 &&
+        path.rtt_inflation_ms <= excellent_inflation;
+    switch (path.observed_quality) {
+        case NetworkPathQuality::Good:
+            return excellent ? 4 : 3;
+        case NetworkPathQuality::Fair:
+            return 2;
+        case NetworkPathQuality::Poor:
+            return 1;
+    }
+    return 0;
+}
+
 class NetworkPathEstimator {
 public:
     explicit NetworkPathEstimator(NetworkPathMode mode) {

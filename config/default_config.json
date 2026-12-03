@@ -17,6 +17,8 @@
     "enable_audio_rumble": false,
     "audio_rumble_threshold": 20,
     "show_performance": false,
+    "show_connection_quality": false,
+    "show_stream_fps": false,
     "power_on": false,
     "gamepad_mapping": null,
     "video_backend": "hardware_zero_copy",

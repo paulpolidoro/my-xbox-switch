@@ -261,6 +261,10 @@
   "region_central_india": "印度中部",
   "region_poland": "波蘭",
   "region_auto": "自動 / 原生網路",
+  "overlay_section": "串流時",
+  "overlay_section_detail": "顯示在遊戲畫面上的指示",
+  "show_connection_quality": "顯示連線品質",
+  "show_stream_fps": "顯示 FPS",
   "footer_back": "B  返回",
   "language_portuguese": "葡萄牙文（巴西）"
  },
@@ -341,6 +345,8 @@
  },
  "stream": {
   "live": "●  串流中",
+  "exit_hint": "按 + 和 - 離開",
+  "fps_readout": "{0:.0f} FPS",
   "details_stop": "右緣左滑 選單   - + 停止",
   "stop_action_plus": "停止串流組合鍵 Plus",
   "stop_action_minus": "停止串流組合鍵 Minus",

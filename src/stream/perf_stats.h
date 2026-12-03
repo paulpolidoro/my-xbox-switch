@@ -73,6 +73,8 @@ struct PerfStats {
     std::atomic<uint64_t> video_jitter_us{0};
     // RTT measured by the selected ICE pair's Binding connectivity check.
     std::atomic<uint32_t> network_rtt_ms{0};
+    // 0..4 bars from the latest network-path window. The stream HUD reads this.
+    std::atomic<uint8_t> connection_quality_bars{0};
     // Native chiaki PS metrics. These are separate from Xbox/WebRTC RTP
     // counters because chiaki exposes transport quality at session level.
     std::atomic<uint32_t> ps_rtt_ms{0};
@@ -255,6 +257,7 @@ struct PerfStats {
         received_video_bytes = 0;
         video_frame_drops = 0; video_sync_drops = 0; video_queue_drops = 0;
         video_jitter_us = 0; network_rtt_ms = 0;
+        connection_quality_bars = 0;
         video_decode_errors = 0;
         decoded_pending_drop_oldest = 0;
         decoded_pending_depth_high = 0;
@@ -845,6 +848,10 @@ struct PerfStats {
     void recordDithering(uint64_t us) { dithering_total_us += us; dithering_samples++; dithered_frames++; }
     void recordUpscaling(uint64_t us) { upscaling_total_us += us; upscaling_samples++; upscaled_frames++; }
     void recordSharpening(uint64_t us) { sharpening_total_us += us; sharpening_samples++; sharpened_frames++; }
+    void setConnectionQualityBars(uint8_t bars) {
+        connection_quality_bars.store(bars > 4 ? static_cast<uint8_t>(4) : bars,
+                                      std::memory_order_relaxed);
+    }
     void recordPacketLoss(float f) { packet_loss_fraction = f; }
     void recordPackets(uint32_t r, uint32_t l) { packets_received += r; packets_lost += l; }
     void setRtpStats(uint32_t video_rtp,

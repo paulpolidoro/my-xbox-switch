@@ -28,6 +28,8 @@ private:
         std::make_shared<common::OperationGeneration>();
     class StreamOverlay* overlay_ = nullptr;
     class PerfOverlay* perf_overlay_ = nullptr;
+    class ConnectionQualityHud* quality_hud_ = nullptr;
+    class StreamFpsHud* fps_hud_ = nullptr;
     brls::Box* content_root_ = nullptr;
     brls::Box* quick_menu_ = nullptr;
     brls::Button* performance_button_ = nullptr;
@@ -49,6 +51,7 @@ private:
     bool quick_menu_visible_ = false;
     bool child_activity_visible_ = false;
     bool performance_visible_ = false;
+    bool exit_hint_shown_ = false;
     std::atomic<bool> disconnect_armed_{false};
     float swipe_start_x_ = 0.0f;
 
@@ -56,6 +59,8 @@ private:
     void setQuickMenuVisible(bool visible);
     void updateInputOwnership();
     void updatePerformanceVisibility();
+    void applyCornerHudSettings();
+    void showExitHintIfNeeded();
     void handleQuickDisconnect();
     void showStoppingOverlay();
     void stopAndReturn();
