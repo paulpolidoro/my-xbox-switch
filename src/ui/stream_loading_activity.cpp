@@ -1,6 +1,7 @@
 #ifdef __SWITCH__
 #include "stream_loading_activity.h"
 
+#include "stream_settings_activity.h"
 #include "stream_view.h"
 #include "ui_style.h"
 #include "../diagnostics.h"
@@ -33,6 +34,68 @@ std::string stateText(app::StreamState state, const std::string& info) {
     }
 }
 
+class ConnectionLoadingBar : public brls::View {
+public:
+    ConnectionLoadingBar() {
+        setWidth(460);
+        setHeight(12);
+        setFocusable(false);
+        setHideHighlight(true);
+        setMarginTop(22);
+    }
+
+    void willAppear(bool resetState) override {
+        (void)resetState;
+        restartAnimation();
+    }
+
+    void willDisappear(bool resetState) override {
+        (void)resetState;
+        progress_.stop();
+    }
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height,
+              brls::Style style, brls::FrameContext* ctx) override {
+        (void)style;
+        (void)ctx;
+        const auto& palette = uiPalette();
+        const float radius = height * 0.5f;
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, x, y, width, height, radius);
+        nvgFillColor(vg, nvgRGBA(255, 255, 255, 36));
+        nvgFill(vg);
+
+        const float travel = progress_.getValue();
+        const float segment = width * 0.34f;
+        const float segment_x = x - segment + (width + segment) * travel;
+        nvgSave(vg);
+        nvgScissor(vg, x, y, width, height);
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, segment_x, y, segment, height, radius);
+        nvgFillColor(vg, palette.accent);
+        nvgFill(vg);
+        nvgResetScissor(vg);
+        nvgRestore(vg);
+    }
+
+private:
+    brls::Animatable progress_{0.0f};
+
+    void restartAnimation() {
+        progress_.reset(0.0f);
+        progress_.stop();
+        progress_.setEndCallback([this](bool done) {
+            if (done) restartAnimation();
+        });
+        progress_.addStep(1.0f, 1300, brls::EasingFunction::linear);
+        progress_.start();
+    }
+};
+
+brls::Visibility shownWhen(bool shown) {
+    return shown ? brls::Visibility::VISIBLE : brls::Visibility::GONE;
+}
+
 } // namespace
 
 struct StreamLoadingActivity::CancelContext {
@@ -51,6 +114,7 @@ StreamLoadingActivity::StreamLoadingActivity(
     : ctrl_(std::move(ctrl)),
       request_(std::move(request)),
       cancel_context_(std::make_shared<CancelContext>()) {
+    connection_debug_ = loadStreamSettings().connection_debug;
     cancel_context_->completion = std::move(completion);
     cancel_context_->cancel_detail =
         brls::getStr("lunarnx/main/startup_cancelled");
@@ -144,19 +208,23 @@ brls::View* StreamLoadingActivity::createContentView() {
 
     loading_card_ = new brls::Box(brls::Axis::COLUMN);
     loading_card_->setWidth(780);
-    loading_card_->setHeight(430);
     loading_card_->setPadding(34, 46, 30, 46);
     loading_card_->setBackgroundColor(p.card);
     loading_card_->setBorderThickness(1);
     loading_card_->setBorderColor(p.border);
     loading_card_->setCornerRadius(8);
     loading_card_->setAlignItems(brls::AlignItems::CENTER);
+    loading_card_->setJustifyContent(brls::JustifyContent::CENTER);
+    loading_card_->setHeight(connection_debug_ ? 430 : 220);
+    const auto step_visibility = shownWhen(connection_debug_);
+    const auto simple_visibility = shownWhen(!connection_debug_);
 
     auto* eyebrow = new brls::Label();
     eyebrow->setText(brls::getStr("lunarnx/loading/starting"));
     eyebrow->setFontSize(14);
     eyebrow->setTextColor(p.accent);
     eyebrow->setHorizontalAlign(brls::HorizontalAlign::CENTER);
+    eyebrow->setVisibility(step_visibility);
     loading_card_->addView(eyebrow);
 
     auto* title = new brls::Label();
@@ -169,6 +237,7 @@ brls::View* StreamLoadingActivity::createContentView() {
     title->setTextColor(p.text);
     title->setHorizontalAlign(brls::HorizontalAlign::CENTER);
     title->setVerticalAlign(brls::VerticalAlign::CENTER);
+    title->setVisibility(step_visibility);
     loading_card_->addView(title);
 
     auto* target = new brls::Label();
@@ -181,11 +250,13 @@ brls::View* StreamLoadingActivity::createContentView() {
     target->setTextColor(p.text_muted);
     target->setHorizontalAlign(brls::HorizontalAlign::CENTER);
     target->setVerticalAlign(brls::VerticalAlign::CENTER);
+    target->setVisibility(step_visibility);
     loading_card_->addView(target);
 
     auto* spinner = new brls::ProgressSpinner(brls::ProgressSpinnerSize::LARGE);
     spinner->setWidth(88);
     spinner->setHeight(88);
+    spinner->setVisibility(step_visibility);
     loading_card_->addView(spinner);
 
     status_ = new brls::Label();
@@ -198,6 +269,7 @@ brls::View* StreamLoadingActivity::createContentView() {
     status_->setTextColor(p.text);
     status_->setHorizontalAlign(brls::HorizontalAlign::CENTER);
     status_->setVerticalAlign(brls::VerticalAlign::CENTER);
+    status_->setVisibility(step_visibility);
     loading_card_->addView(status_);
 
     detail_ = new brls::Label();
@@ -208,6 +280,7 @@ brls::View* StreamLoadingActivity::createContentView() {
     detail_->setTextColor(p.accent);
     detail_->setHorizontalAlign(brls::HorizontalAlign::CENTER);
     detail_->setVerticalAlign(brls::VerticalAlign::CENTER);
+    detail_->setVisibility(step_visibility);
     loading_card_->addView(detail_);
 
     auto* wait_hint = new brls::Label();
@@ -216,7 +289,25 @@ brls::View* StreamLoadingActivity::createContentView() {
     wait_hint->setFontSize(13);
     wait_hint->setTextColor(p.text_muted);
     wait_hint->setHorizontalAlign(brls::HorizontalAlign::CENTER);
+    wait_hint->setVisibility(step_visibility);
     loading_card_->addView(wait_hint);
+
+    simple_status_ = new brls::Label();
+    simple_status_->setWidth(688);
+    simple_status_->setHeight(64);
+    simple_status_->setText(cloud
+        ? brls::getStr("lunarnx/loading/connecting_cloud")
+        : brls::getStr("lunarnx/loading/connecting_console"));
+    simple_status_->setFontSize(28);
+    simple_status_->setTextColor(p.text);
+    simple_status_->setHorizontalAlign(brls::HorizontalAlign::CENTER);
+    simple_status_->setVerticalAlign(brls::VerticalAlign::CENTER);
+    simple_status_->setVisibility(simple_visibility);
+    loading_card_->addView(simple_status_);
+
+    auto* loading_bar = new ConnectionLoadingBar();
+    loading_bar->setVisibility(simple_visibility);
+    loading_card_->addView(loading_bar);
 
     error_card_ = new brls::Box(brls::Axis::COLUMN);
     error_card_->setWidth(780);
@@ -299,9 +390,8 @@ void StreamLoadingActivity::onContentAvailable() {
         std::string text = stateText(state, info);
         brls::sync([context, self, state, text = std::move(text)]() {
             if (!context->alive.load()) return;
-            if (self->status_ && !context->state.cancelRequested()) {
-                self->status_->setText(text);
-            }
+            if (!self->connection_debug_ || context->state.cancelRequested()) return;
+            if (self->status_) self->status_->setText(text);
             if (self->detail_ && state == app::StreamState::Streaming) {
                 self->detail_->setText(brls::getStr("lunarnx/loading/opening_view"));
             }
@@ -465,15 +555,21 @@ void StreamLoadingActivity::requestCancel() {
             context->state.cleanupClaimed() ? "true" : "false",
             request_.target_id.c_str());
         if (!scheduleCancelCleanup(context, ctrl_) && status_) {
-            status_->setText(brls::getStr("lunarnx/loading/cancel_failed"));
+            const std::string failed = brls::getStr("lunarnx/loading/cancel_failed");
+            if (connection_debug_) status_->setText(failed);
+            else if (simple_status_) simple_status_->setText(failed);
         }
         return;
     }
 
     lunar::diagnosticLog("ui-stream-start", "cancel requested target=%s",
                          request_.target_id.c_str());
-    if (status_) status_->setText(brls::getStr("lunarnx/loading/cancelling"));
-    if (detail_) detail_->setText(brls::getStr("lunarnx/loading/stopping"));
+    if (connection_debug_) {
+        if (status_) status_->setText(brls::getStr("lunarnx/loading/cancelling"));
+        if (detail_) detail_->setText(brls::getStr("lunarnx/loading/stopping"));
+    } else if (simple_status_) {
+        simple_status_->setText(brls::getStr("lunarnx/loading/cancelling"));
+    }
 
     ctrl_->requestStop();
     if (!context->state.workerStarted()) {
@@ -483,7 +579,12 @@ void StreamLoadingActivity::requestCancel() {
     }
 
     if (!scheduleCancelCleanup(context, ctrl_)) {
-        if (status_) status_->setText(brls::getStr("lunarnx/loading/cancel_failed"));
+        const std::string failed = brls::getStr("lunarnx/loading/cancel_failed");
+        if (connection_debug_) {
+            if (status_) status_->setText(failed);
+        } else if (simple_status_) {
+            simple_status_->setText(failed);
+        }
     }
 }
 

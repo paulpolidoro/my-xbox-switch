@@ -19,6 +19,7 @@
     "show_performance": false,
     "show_connection_quality": false,
     "show_stream_fps": false,
+    "connection_debug": false,
     "power_on": false,
     "gamepad_mapping": null,
     "video_backend": "hardware_zero_copy",

@@ -27,6 +27,12 @@ def main() -> None:
             "stream startup must use a dedicated Borealis activity")
     require("ProgressSpinnerSize::LARGE" in activity_source,
             "the destination page must show Borealis' large loading spinner")
+    require("connection_debug_" in activity_source and
+            "lunarnx/loading/connecting_console" in activity_source and
+            "ConnectionLoadingBar" in activity_source,
+            "the default connection page must stay on one line and a loading bar")
+    require("if (!self->connection_debug_" in activity_source,
+            "connection step text must stay behind the debug setting")
     require("registerClickAction" in activity_source,
             "the loading page must consume repeated confirm presses")
     require("ControllerButton::BUTTON_B" in activity_source and
@@ -45,18 +51,18 @@ def main() -> None:
             "TransitionAnimation::NONE" in activity_source,
             "successful startup must hand off to the stream page without a Metal fade")
 
-    require("auto* scroll = new brls::ScrollingFrame();" in main_source and
-            "scroll->setContentView(root);" in main_source and
-            "workspace->addView(scroll);" in main_source,
+    require("content_scroll_ = new brls::ScrollingFrame();" in main_source and
+            "content_scroll_->setContentView(root);" in main_source and
+            "workspace->addView(content_scroll_);" in main_source,
             "MainActivity must retain its known-good ScrollingFrame content host")
     require("StreamLoadingOverlay" not in main_header + main_source,
             "MainActivity must not construct the crashing hidden overlay")
     require("connecting_overlay_" not in main_header + main_source,
             "MainActivity must not own startup overlay views")
-    require(main_source.count("if (connecting_->exchange(true))") == 1,
-            "the console Play action must retain its atomic duplicate-start guard")
-    require(main_source.count("new StreamLoadingActivity(") == 1,
-            "the console Play action must navigate to the startup page")
+    require(main_source.count("if (connecting_->exchange(true))") == 2,
+            "home and cloud Play actions must retain the atomic duplicate-start guard")
+    require(main_source.count("new StreamLoadingActivity(") == 2,
+            "home and cloud Play actions must navigate to the startup page")
     require(main_source.count("brls::TransitionAnimation::NONE") >= 2,
             "startup page navigation must avoid emulator-sensitive fades")
     require("src/ui/stream_loading_activity.cpp" in switch_makefile,

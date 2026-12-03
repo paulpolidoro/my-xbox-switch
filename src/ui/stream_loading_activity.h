@@ -62,6 +62,8 @@ private:
     brls::Box* error_card_ = nullptr;
     brls::Label* status_ = nullptr;
     brls::Label* detail_ = nullptr;
+    brls::Label* simple_status_ = nullptr;
+    bool connection_debug_ = false;
     brls::Label* error_detail_ = nullptr;
     brls::Label* footer_ = nullptr;
     std::string failure_detail_;

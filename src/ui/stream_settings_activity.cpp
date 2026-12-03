@@ -287,6 +287,11 @@ StreamSettingsSnapshot loadStreamSettings() {
     const cJSON* show_fps =
         cJSON_GetObjectItemCaseSensitive(root, "show_stream_fps");
     if (cJSON_IsBool(show_fps)) settings.show_stream_fps = cJSON_IsTrue(show_fps);
+    const cJSON* connection_debug =
+        cJSON_GetObjectItemCaseSensitive(root, "connection_debug");
+    if (cJSON_IsBool(connection_debug)) {
+        settings.connection_debug = cJSON_IsTrue(connection_debug);
+    }
     cJSON_Delete(root);
     return settings;
 }
@@ -324,6 +329,8 @@ bool saveStreamSettings(const StreamSettingsSnapshot& settings) {
                           settings.show_connection_quality);
     cJSON_DeleteItemFromObject(root, "show_stream_fps");
     cJSON_AddBoolToObject(root, "show_stream_fps", settings.show_stream_fps);
+    cJSON_DeleteItemFromObject(root, "connection_debug");
+    cJSON_AddBoolToObject(root, "connection_debug", settings.connection_debug);
     const bool written = writeConfig(root);
     cJSON_Delete(root);
     return written;
@@ -381,6 +388,13 @@ brls::View* StreamSettingsActivity::createContentView() {
                 getLanguageRestartNotice(kLanguages[selected].value));
         });
     app_card->addView(language);
+    auto* connection_debug = new brls::BooleanCell();
+    connection_debug->init(brls::getStr("lunarnx/settings/connection_debug"),
+        settings_.connection_debug,
+        [this](bool enabled) {
+            settings_.connection_debug = enabled;
+        });
+    app_card->addView(connection_debug);
     root->addView(app_card);
 
     root->addView(makeSectionHeader(

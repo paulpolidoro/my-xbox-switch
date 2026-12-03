@@ -24,6 +24,7 @@ struct StreamSettingsSnapshot {
     int rumble_strength_percent = 50;
     bool show_connection_quality = false;
     bool show_stream_fps = false;
+    bool connection_debug = false;
 };
 
 enum class StreamSettingsScope {
