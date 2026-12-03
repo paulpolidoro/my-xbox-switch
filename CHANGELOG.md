@@ -2,6 +2,22 @@
 
 Notable Meu Xbox changes are recorded here by the automated release workflow.
 
+## [0.6.1](https://github.com/paulpolidoro/my-xbox-switch/compare/v0.6.0...v0.6.1) (2026-12-03)
+
+A conexão fica mais simples, a transmissão pode mostrar qualidade e FPS, e o controle se recupera mais rápido quando um comando se perde.
+
+### Features
+
+* a conexão mostra só o texto e uma barra de carregamento
+* Debug de conexão, desligado por padrão, devolve os passos da conexão
+* ao abrir a imagem, avisa para pressionar + e - para sair
+* qualidade da conexão e FPS podem aparecer nos cantos da transmissão
+
+### Bug Fixes
+
+* o controle volta a responder quando a conexão trava o envio
+* uma perda de pacote do controle não espera mais um segundo para reenviar
+
 ## [0.6.0](https://github.com/paulpolidoro/my-xbox-switch/compare/v0.5.2...v0.6.0) (2026-12-02)
 
 O app fica só com Remote Play e xCloud. Meu Xbox e a nuvem têm telas separadas, a biblioteca mostra os jogos do plano e a abertura valida a conta antes da tela inicial.
